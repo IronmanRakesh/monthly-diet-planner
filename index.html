@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monthly Diet & Nutrition Planner</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: light; }
+  body { font-family: Inter,system-ui,sans-serif; background:#f0f3f5; color:#1e2a38; }
+  .panel { background:#fff; border:1px solid #dfe4ea; border-radius:16px; box-shadow:0 2px 12px rgba(30,42,56,.04); }
+  .panel-title { font-size:15px; font-weight:800; color:#253545; }
+  .muted { color:#7a8a9a; }
+  input[type=range] { accent-color:#4a7c59; width:100%; }
+  input[type=number],input[type=text],select { outline:none; }
+  input[type=number]:focus,input[type=text]:focus,select:focus { border-color:#7fb069; box-shadow:0 0 0 3px rgba(127,176,105,.15); }
+  .tabular { font-variant-numeric:tabular-nums; }
+  .cat-btn.active { background:#4a7c59;color:white; }
+  .cat-btn { white-space:nowrap; }
+  .scroll-soft::-webkit-scrollbar { width:6px;height:6px; }
+  .scroll-soft::-webkit-scrollbar-thumb { background:#c4cdd5;border-radius:20px; }
+  .scroll-soft::-webkit-scrollbar-track { background:#eef0f2; }
+  .toast { transition:all .2s ease; }
+  .toast.hidden-toast { opacity:0;transform:translateY(18px); }
+  @media(max-width:640px){ .mobile-table { min-width:760px; } }
+
+  /* Enhanced styles for Manageable Table */
+  #tableBody td { transition: background-color 0.15s ease; }
+  #tableBody tr:hover td { background-color: #f5faf6; }
+  .price-input { appearance: textfield; }
+  .price-input::-webkit-outer-spin-button,
+  .price-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .qty-input { appearance: textfield; }
+  .qty-input::-webkit-outer-spin-button,
+  .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  /* Nutrient badges */
+  .nutrient-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9999px; font-size: 10px; font-weight: 600; }
+  .nutrient-badge.protein { background: #e8f5e9; color: #2e7d32; }
+  .nutrient-badge.omega { background: #e3f2fd; color: #1565c0; }
+  .nutrient-badge.fiber { background: #f3e5f5; color: #7b1fa2; }
+  .nutrient-badge.calcium { background: #fff3e0; color: #e65100; }
+  .nutrient-badge.iron { background: #fce4ec; color: #c2185b; }
+  .nutrient-badge.zinc { background: #e8f5e9; color: #388e3c; }
+  .nutrient-badge.vitamin { background: #f3e5f5; color: #6a1b9a; }
+
+  /* Monthly Grocery List enhanced styles */
+  #grocery tr:hover td { background-color: #f5faf6; }
+  #groceryTotal { font-size: 1.125rem; }
+
+  /* Improved card hover */
+  .food-card { transition: border-color .15s ease, box-shadow .15s ease; }
+  .food-card:hover { border-color: #a8d5ba; box-shadow: 0 4px 16px rgba(30,42,56,.06); }
+
+  /* Category pill styles */
+  .cat-pill { transition: all .15s ease; }
+  .cat-pill:hover:not(.active) { background: #e8f5e9; color: #4a7c59; }
+
+  /* Stat cards */
+  .stat-card { transition: transform .15s ease, box-shadow .15s ease; }
+  .stat-card:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(30,42,56,.08); }
+
+  /* Progress bar */
+  .progress-bar { height: 6px; border-radius: 3px; background: #e8f5e9; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width .3s ease, background .3s ease; }
+
+  /* Modal backdrop blur */
+  .modal-backdrop { backdrop-filter: blur(4px); }
+</style>
+</head>
+<body class="min-h-screen antialiased">
+<header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+  <div class="max-w-[1500px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <div class="text-[11px] font-bold tracking-wide text-slate-500 uppercase">Personal Nutrition & Budget Dashboard</div>
+      <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-800 mt-1">Monthly Diet & Nutrition Planner</h1>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button id="btnPreset" class="rounded-xl bg-[#4a7c59] hover:bg-[#3d6b4c] text-white text-xs font-bold px-4 py-2.5 shadow-sm">Load 3000 Plan</button>
+      <button id="btnClear" class="rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-4 py-2.5">Clear Table</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-[1500px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+  <!-- ROW 1: MONTHLY AMOUNT + NUTRITIONS -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+    <section id="budgetCard" class="panel lg:col-span-3 p-4 sm:p-5 space-y-4 stat-card">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="panel-title">Monthly Budget</h2>
+        <span id="budgetBadge" class="rounded-full bg-[#e8f5e9] text-[#2e7d32] px-2.5 py-1 text-[10px] font-extrabold">Within Budget</span>
+      </div>
+      <div class="rounded-xl bg-[#f5faf6] border border-slate-100 p-3">
+        <label for="budgetInput" class="text-[11px] font-bold text-slate-500">Monthly budget limit</label>
+        <div class="flex items-center mt-1"><span class="font-black text-slate-500 mr-1">₹</span><input id="budgetInput" type="number" min="0" step="100" value="3000" class="w-full bg-transparent text-2xl font-black text-slate-800 tabular"></div>
+      </div>
+      <div>
+        <div class="text-[11px] text-slate-500 font-semibold">Estimated monthly spend</div>
+        <div class="flex items-baseline gap-1"><span id="spent" class="text-3xl font-black text-slate-800 tabular">₹0</span><span class="text-xs text-slate-400">/ ₹<span id="limit">3,000</span></span></div>
+      </div>
+      <div class="flex justify-between items-end">
+        <div><div id="remainingLabel" class="text-[11px] text-slate-500">Remaining</div><div id="remaining" class="text-lg font-extrabold text-[#2e7d32] tabular">₹3,000</div></div>
+        <div class="text-right text-[11px] text-slate-500"><span id="dailySpend">₹0</span><br>per day</div>
+      </div>
+      <div class="progress-bar"><div id="budgetBar" class="progress-fill bg-[#4a7c59]" style="width:0%"></div></div>
+      <div class="flex justify-between text-[10px] text-slate-400 font-semibold"><span id="budgetPercent">0% used</span><span>30 days</span></div>
+    </section>
+
+    <section class="panel lg:col-span-9 p-4 sm:p-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-2">
+        <div><h2 class="panel-title">Daily Nutrition Summary</h2><p class="text-[11px] text-slate-500 mt-1">Estimated daily intake from selected items</p></div>
+        <span class="text-[10px] font-bold text-[#4a7c59] bg-[#e8f5e9] rounded-lg px-2.5 py-1">Per Day</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 mb-4">
+        <div class="rounded-xl bg-[#e8f5e9] p-3 stat-card"><div class="text-[11px] font-bold text-slate-500">Protein</div><div id="protein" class="text-2xl font-black text-[#2e7d32] tabular">0 g</div><div class="text-[10px] text-slate-400">per day</div></div>
+        <div class="rounded-xl bg-[#e3f2fd] p-3 stat-card"><div class="text-[11px] font-bold text-slate-500">Omega-3</div><div id="omega" class="text-2xl font-black text-[#1565c0] tabular">0.00 g</div><div class="text-[10px] text-slate-400">per day</div></div>
+        <div class="rounded-xl bg-[#f3e5f5] p-3 stat-card"><div class="text-[11px] font-bold text-slate-500">Fiber</div><div id="fiber" class="text-2xl font-black text-[#7b1fa2] tabular">0 g</div><div class="text-[10px] text-slate-400">per day</div></div>
+        <div class="rounded-xl bg-[#eef3f7] p-3 stat-card"><div class="text-[11px] font-bold text-slate-500">Calories</div><div id="calories" class="text-2xl font-black text-[#49647b] tabular">0</div><div class="text-[10px] text-slate-400">kcal per day</div></div>
+        <div class="rounded-xl bg-[#fff3e0] p-3 stat-card"><div class="text-[11px] font-bold text-slate-500">Calcium</div><div id="calcium" class="text-2xl font-black text-[#e65100] tabular">0 mg</div><div class="text-[10px] text-slate-400">per day</div></div>
+        <div class="rounded-xl bg-[#fce4ec] p-3 stat-card"><div class="text-[11px] font-bold text-slate-500">Iron</div><div id="iron" class="text-2xl font-black text-[#c2185b] tabular">0 mg</div><div class="text-[10px] text-slate-400">per day</div></div>
+        <div class="rounded-xl bg-[#e8f5e9] p-3 stat-card"><div class="text-[11px] font-bold text-slate-500">Zinc</div><div id="zinc" class="text-2xl font-black text-[#388e3c] tabular">0 mg</div><div class="text-[10px] text-slate-400">per day</div></div>
+      </div>
+      <div class="mt-4 pt-3 border-t border-slate-100"><div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Vitamins & Minerals</div><p id="vitamins" class="text-xs font-semibold text-slate-700 leading-relaxed">Add food items to view vitamins and minerals.</p></div>
+    </section>
+  </div>
+
+  <!-- ROW 2: ALL ITEMS + MANAGEABLE TABLE -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <section class="panel lg:col-span-5 p-4 space-y-3">
+      <div><h2 class="panel-title">Food Catalog</h2><p class="text-[11px] text-slate-500 mt-1">Select foods to add to your plan</p></div>
+      <input id="search" type="text" placeholder="Search food items..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+      <div id="categoryTabs" class="flex flex-wrap gap-1.5">
+        <button class="cat-btn cat-pill active rounded-lg px-2.5 py-1.5 text-[10px] font-bold" data-cat="all">All</button>
+        <button class="cat-btn cat-pill rounded-lg bg-slate-100 text-slate-600 px-2.5 py-1.5 text-[10px] font-bold" data-cat="eggs_nonveg">Eggs & Meat</button>
+        <button class="cat-btn cat-pill rounded-lg bg-slate-100 text-slate-600 px-2.5 py-1.5 text-[10px] font-bold" data-cat="dairy_pulses">Dairy & Pulses</button>
+        <button class="cat-btn cat-pill rounded-lg bg-slate-100 text-slate-600 px-2.5 py-1.5 text-[10px] font-bold" data-cat="nuts_seeds">Nuts & Seeds</button>
+        <button class="cat-btn cat-pill rounded-lg bg-slate-100 text-slate-600 px-2.5 py-1.5 text-[10px] font-bold" data-cat="vegetables">Vegetables</button>
+        <button class="cat-btn cat-pill rounded-lg bg-slate-100 text-slate-600 px-2.5 py-1.5 text-[10px] font-bold" data-cat="fruits">Fruits</button>
+        <button class="cat-btn cat-pill rounded-lg bg-slate-100 text-slate-600 px-2.5 py-1.5 text-[10px] font-bold" data-cat="grains_powders">Grains & Millets</button>
+      </div>
+      <div id="catalog" class="space-y-2 max-h-[560px] overflow-y-auto scroll-soft pr-1"></div>
+      <button id="openCustom" class="w-full rounded-xl border border-dashed border-[#a8d5ba] bg-[#f0fdf4] hover:bg-[#e8f5e9] text-[#4a7c59] text-xs font-bold py-2.5">+ Add Custom Food Item</button>
+    </section>
+
+    <section class="panel lg:col-span-7 overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div><h2 class="panel-title">My Plan</h2><p class="text-[11px] text-slate-500 mt-1">Edit price and daily quantity.</p></div>
+        <div class="flex items-center gap-2">
+          <select id="planSelector" class="rounded-lg border border-slate-200 px-2 py-1.5 text-[10px] font-bold text-slate-600 bg-white"><option value="">Select a plan</option></select>
+          <button id="savePlanBtn" class="rounded-lg bg-[#4a7c59] hover:bg-[#3d6b4c] text-white px-3 py-1.5 text-[10px] font-bold shadow-sm">Save Plan</button>
+          <span class="rounded-lg bg-[#e8f5e9] text-[#2e7d32] px-3 py-1.5 text-[10px] font-extrabold"><span id="itemCount">0</span> ITEMS</span>
+        </div>
+      </div>
+      <div class="overflow-x-auto scroll-soft">
+        <table class="w-full text-left mobile-table">
+          <thead class="bg-[#f5faf6] text-[10px] uppercase tracking-wider text-slate-500">
+            <tr><th class="px-4 py-3">Food item</th><th class="px-3 py-3">Rate</th><th class="px-3 py-3">Daily qty</th><th class="px-3 py-3 text-right">Monthly ₹</th><th class="px-3 py-3">Daily nutrients</th><th class="px-3 py-3 text-center">Action</th></tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100 text-xs"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- ROW 3: CENTERED MONTHLY GROCERY TABLE -->
+  <div class="w-full flex justify-center">
+    <section class="panel w-full lg:w-3/5 p-4 sm:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3 mb-3">
+        <div>
+          <h2 class="panel-title">Monthly Grocery List</h2>
+          <p class="text-[11px] text-slate-500 mt-1">Auto-calculated quantities and estimated cost for 30 days</p>
+        </div>
+        <button id="copyGrocery" class="self-start rounded-lg bg-[#4a7c59] hover:bg-[#3d6b4c] text-white text-[10px] font-bold px-3 py-2 shadow-sm">Copy List</button>
+      </div>
+      <div class="overflow-x-auto scroll-soft">
+        <table class="w-full text-left">
+          <thead class="bg-[#f5faf6] text-[10px] uppercase tracking-wider text-slate-500">
+            <tr>
+              <th class="px-3 py-2.5">Food item</th>
+              <th class="px-3 py-2.5">30-day quantity</th>
+              <th class="px-3 py-2.5">Daily quantity</th>
+              <th class="px-3 py-2.5 text-right">Monthly cost</th>
+            </tr>
+          </thead>
+          <tbody id="grocery" class="divide-y divide-slate-100 text-xs"></tbody>
+          <tfoot class="bg-[#f5faf6]">
+            <tr>
+              <td colspan="3" class="px-3 py-3 text-right font-extrabold text-slate-600">Estimated monthly total</td>
+              <td id="groceryTotal" class="px-3 py-3 text-right font-black text-slate-800 tabular">₹0</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- SAVE PLAN MODAL -->
+<div id="savePlanModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4">
+  <form id="savePlanForm" class="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 space-y-3">
+    <div class="flex justify-between items-center border-b border-slate-100 pb-3"><h3 class="font-extrabold text-slate-800">Save Plan</h3><button type="button" id="closeSaveModal" class="text-slate-400 text-xl hover:text-slate-600">×</button></div>
+    <div><label class="text-[11px] font-bold text-slate-600">Plan Name</label><input id="planNameInput" required class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" placeholder="e.g. My High Protein Plan"></div>
+    <div class="text-[11px] text-slate-500">Prices will be saved with a 10% hike for future loading.</div>
+    <div class="flex justify-end gap-2 pt-2"><button type="button" id="cancelSaveModal" class="rounded-lg px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button><button class="rounded-lg px-4 py-2 text-xs font-bold text-white bg-[#4a7c59] hover:bg-[#3d6b4c]">Save</button></div>
+  </form>
+</div>
+
+<!-- CUSTOM ITEM MODAL -->
+<div id="modal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4">
+  <form id="customForm" class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-5 space-y-3">
+    <div class="flex justify-between items-center border-b border-slate-100 pb-3"><h3 class="font-extrabold text-slate-800">Add Custom Food Item</h3><button type="button" id="closeModal" class="text-slate-400 text-xl hover:text-slate-600">×</button></div>
+    <div><label class="text-[11px] font-bold text-slate-600">Food name</label><input id="cName" required class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" placeholder="e.g. Roasted chana"></div>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="text-[11px] font-bold text-slate-600">Category</label><select id="cCategory" class="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-xs"><option value="eggs_nonveg">Eggs & Meat</option><option value="dairy_pulses">Dairy & Pulses</option><option value="nuts_seeds">Nuts & Seeds</option><option value="vegetables">Vegetables</option><option value="fruits">Fruits</option><option value="grains_powders" selected>Grains & Millets</option></select></div>
+      <div><label class="text-[11px] font-bold text-slate-600">Unit</label><select id="cUnit" class="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-xs"><option value="kg">Grams (₹/kg)</option><option value="L">Milliliters (₹/L)</option><option value="pc">Pieces (₹/piece)</option></select></div>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="text-[11px] font-bold text-slate-600">Price (₹/kg, L or piece)</label><input id="cPrice" type="number" min="0" step=".5" value="150" required class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"></div>
+      <div><label class="text-[11px] font-bold text-slate-600">Daily quantity (g/ml/pieces)</label><input id="cQty" type="number" min="0" value="30" required class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"></div>
+    </div>
+    <div class="grid grid-cols-4 gap-3">
+      <div><label class="text-[11px] font-bold text-slate-600">Protein (g/100g)</label><input id="cProtein" type="number" min="0" step=".1" value="20" class="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-sm"></div>
+      <div><label class="text-[11px] font-bold text-slate-600">Omega-3 (g/100g)</label><input id="cOmega" type="number" min="0" step=".1" value=".2" class="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-sm"></div>
+      <div><label class="text-[11px] font-bold text-slate-600">Fiber (g/100g)</label><input id="cFiber" type="number" min="0" step=".1" value="5" class="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-sm"></div>
+      <div><label class="text-[11px] font-bold text-slate-600">Calcium (mg/100g)</label><input id="cCalcium" type="number" min="0" step=".1" value="50" class="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-sm"></div>
+    </div>
+    <div class="grid grid-cols-4 gap-3">
+      <div><label class="text-[11px] font-bold text-slate-600">Iron (mg/100g)</label><input id="cIron" type="number" min="0" step=".1" value="1" class="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-sm"></div>
+      <div><label class="text-[11px] font-bold text-slate-600">Zinc (mg/100g)</label><input id="cZinc" type="number" min="0" step=".1" value="1" class="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-sm"></div>
+      <div><label class="text-[11px] font-bold text-slate-600">Calories (kcal/100g)</label><input id="cCalories" type="number" min="0" value="350" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"></div>
+      <div><label class="text-[11px] font-bold text-slate-600">Vitamins/minerals</label><input id="cNutrients" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" placeholder="Vitamin A, C, D, B12, etc."></div>
+    </div>
+    <div class="flex justify-end gap-2 pt-2"><button type="button" id="cancelModal" class="rounded-lg px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button><button class="rounded-lg px-4 py-2 text-xs font-bold text-white bg-[#4a7c59] hover:bg-[#3d6b4c]">Add item</button></div>
+  </form>
+</div>
+<div id="toast" class="toast hidden-toast fixed bottom-4 right-4 z-[60] rounded-xl bg-slate-800 text-white px-4 py-3 text-xs font-semibold shadow-lg"></div>
+
+<script>
+const KEY='diet_planner_v2';
+const PLANS_KEY='diet_planner_saved_plans_v1';
+const LAST_PLAN_KEY='diet_planner_last_plan_v1';
+const categories={
+  eggs_nonveg:'Eggs & Meat',
+  dairy_pulses:'Dairy & Pulses',
+  nuts_seeds:'Nuts & Seeds',
+  vegetables:'Vegetables',
+  fruits:'Fruits',
+  grains_powders:'Grains & Millets'
+};
+const catalog=[
+  // Eggs & Meat
+  {id:'chicken_breast',name:'Chicken Breast (Boneless)',category:'eggs_nonveg',unit:'kg',label:'g',price:371.8,protein:23.1,omega:0.07,fiber:0,calcium:15,iron:1.3,zinc:1.5,calories:120,qty:150,max:400,step:10,nutrients:['Vitamin B6','Niacin (B3)','Selenium','Phosphorus','Vitamin B12']},
+  {id:'chicken_leg',name:'Chicken Leg/Thigh (Bone-in)',category:'eggs_nonveg',unit:'kg',label:'g',price:217.8,protein:18.0,omega:0.10,fiber:0,calcium:15,iron:1.3,zinc:2.0,calories:180,qty:150,max:400,step:10,nutrients:['Vitamin B6','Niacin','Selenium','Phosphorus','Zinc']},
+  {id:'chicken_liver',name:'Chicken Liver',category:'eggs_nonveg',unit:'kg',label:'g',price:266.2,protein:17.0,omega:0.20,fiber:0,calcium:11,iron:9.0,zinc:2.7,calories:116,qty:50,max:150,step:10,nutrients:['Vitamin A','Vitamin B12','Folate','Iron','Copper','Riboflavin']},
+  {id:'mutton',name:'Lean Mutton (Goat)',category:'eggs_nonveg',unit:'kg',label:'g',price:786.5,protein:20.0,omega:0.08,fiber:0,calcium:12,iron:2.7,zinc:4.5,calories:143,qty:80,max:250,step:10,nutrients:['Vitamin B12','Iron','Zinc','Niacin','Phosphorus']},
+  {id:'eggs',name:'Whole Eggs (Hen)',category:'eggs_nonveg',unit:'pc',label:'eggs',price:7.15,protein:6.0,omega:0.05,fiber:0,calcium:28,iron:0.9,zinc:0.6,calories:72,qty:5,max:10,step:1,nutrients:['Vitamin B12','Vitamin D','Choline','Vitamin A','Vitamin B2','Selenium','Folate']},
+  {id:'egg_whites',name:'Egg Whites',category:'eggs_nonveg',unit:'pc',label:'whites',price:4.4,protein:3.6,omega:0,fiber:0,calcium:7,iron:0.1,zinc:0,calories:17,qty:1,max:10,step:1,nutrients:['Vitamin B2','Potassium','Magnesium']},
+  {id:'egg_duck',name:'Duck Eggs',category:'eggs_nonveg',unit:'pc',label:'eggs',price:13.2,protein:9.0,omega:0.10,fiber:0,calcium:64,iron:3.8,zinc:1.0,calories:130,qty:3,max:8,step:1,nutrients:['Vitamin B12','Vitamin D','Choline','Vitamin A','Folate','Iron','Selenium']},
+  {id:'egg_quail',name:'Quail Eggs',category:'eggs_nonveg',unit:'pc',label:'eggs',price:5.5,protein:1.2,omega:0.01,fiber:0,calcium:6,iron:0.3,zinc:0.1,calories:14,qty:10,max:30,step:1,nutrients:['Vitamin B12','Vitamin D','Riboflavin','Iron','Phosphorus']},
+  {id:'fish_rohu',name:'Rohu / Catla Fish',category:'eggs_nonveg',unit:'kg',label:'g',price:266.2,protein:18.0,omega:0.45,fiber:0,calcium:60,iron:1.0,zinc:0.7,calories:110,qty:100,max:350,step:10,nutrients:['Vitamin D','Vitamin B12','Iodine','Selenium','Omega-3']},
+  {id:'fish_mackerel',name:'Indian Mackerel (Bangda)',category:'eggs_nonveg',unit:'kg',label:'g',price:371.8,protein:19.0,omega:1.40,fiber:0,calcium:35,iron:1.6,zinc:0.8,calories:205,qty:80,max:250,step:10,nutrients:['Omega-3','Vitamin D','Vitamin B12','Selenium','Niacin']},
+  {id:'fish_sardine',name:'Sardines (Pedvey)',category:'eggs_nonveg',unit:'kg',label:'g',price:363,protein:25.0,omega:1.50,fiber:0,calcium:382,iron:2.9,zinc:1.3,calories:208,qty:50,max:150,step:10,nutrients:['Omega-3','Calcium','Vitamin D','Vitamin B12','Selenium']},
+  {id:'fish_pomfret',name:'Pomfret (Paplet)',category:'eggs_nonveg',unit:'kg',label:'g',price:5.550,protein:18.0,omega:0.80,fiber:0,calcium:50,iron:1.2,zinc:0.9,calories:120,qty:100,max:300,step:10,nutrients:['Vitamin D','Vitamin B12','Iodine','Omega-3','Phosphorus']},
+  {id:'prawns',name:'Prawns / Shrimp (Jhinga)',category:'eggs_nonveg',unit:'kg',label:'g',price:4.450,protein:24.0,omega:0.30,fiber:0,calcium:70,iron:0.5,zinc:1.6,calories:99,qty:80,max:250,step:10,nutrients:['Vitamin B12','Iodine','Selenium','Phosphorus','Zinc']},
+  {id:'crab',name:'Crab (Kekda)',category:'eggs_nonveg',unit:'kg',label:'g',price:5.500,protein:19.0,omega:0.30,fiber:0,calcium:50,iron:0.8,zinc:3.5,calories:97,qty:80,max:200,step:10,nutrients:['Vitamin B12','Zinc','Copper','Selenium','Omega-3']},
+
+  // Dairy & Pulses
+  {id:'milk',name:'Toned Milk & Homemade Curd',category:'dairy_pulses',unit:'L',label:'ml',price:5.56,protein:3.3,omega:0.02,fiber:0,calcium:120,iron:0.03,zinc:0.4,calories:60,qty:250,max:800,step:25,nutrients:['Calcium','Vitamin B12','Probiotics','Riboflavin (B2)','Phosphorus','Vitamin D']},
+  {id:'paneer',name:'Fresh Paneer',category:'dairy_pulses',unit:'kg',label:'g',price:380,protein:18.5,omega:0.06,fiber:0,calcium:208,iron:0.2,zinc:1.2,calories:265,qty:100,max:250,step:10,nutrients:['Calcium','Vitamin B12','Phosphorus','Vitamin D','Riboflavin','Vitamin A']},
+  {id:'curd',name:'Greek Yogurt / Hung Curd',category:'dairy_pulses',unit:'kg',label:'g',price:13.20,protein:10.0,omega:0.01,fiber:0,calcium:110,iron:0.1,zinc:0.5,calories:59,qty:150,max:400,step:25,nutrients:['Calcium','Probiotics','Vitamin B12','Riboflavin','Phosphorus']},
+  {id:'chana',name:'White / Kala Chana (Dry)',category:'dairy_pulses',unit:'kg',label:'g',price:121,protein:22.0,omega:0.10,fiber:12.2,calcium:105,iron:4.9,zinc:2.8,calories:360,qty:60,max:150,step:5,nutrients:['Iron','Folate (B9)','Potassium','Magnesium','Vitamin B6']},
+  {id:'rajma',name:'Rajma (Kidney Beans, Dry)',category:'dairy_pulses',unit:'kg',label:'g',price:143,protein:24.0,omega:0.15,fiber:15.2,calcium:143,iron:8.2,zinc:2.8,calories:337,qty:50,max:150,step:5,nutrients:['Folate','Iron','Magnesium','Potassium','Vitamin K']},
+  {id:'moong',name:'Moong Dal (Whole Green)',category:'dairy_pulses',unit:'kg',label:'g',price:13.20,protein:24.0,omega:0.10,fiber:16.3,calcium:132,iron:6.7,zinc:2.7,calories:347,qty:50,max:150,step:5,nutrients:['Folate','Magnesium','Potassium','Vitamin B6','Iron']},
+  {id:'toor',name:'Toor Dal (Split Pigeon Peas)',category:'dairy_pulses',unit:'kg',label:'g',price:154,protein:22.0,omega:0.10,fiber:15.0,calcium:73,iron:3.5,zinc:2.0,calories:343,qty:50,max:150,step:5,nutrients:['Folate','Magnesium','Iron','Potassium']},
+  {id:'soy_chunks',name:'Soya Chunks / Granules',category:'dairy_pulses',unit:'kg',label:'g',price:217.8,protein:52.0,omega:0.30,fiber:13.0,calcium:350,iron:15.7,zinc:4.9,calories:345,qty:30,max:80,step:5,nutrients:['Calcium','Iron','Magnesium','Phosphorus','Vitamin K','Folate']},
+
+  // Nuts & Seeds
+  {id:'almonds',name:'Almonds (Badam)',category:'nuts_seeds',unit:'kg',label:'g',price:825,protein:21.2,omega:0.01,fiber:12.5,calcium:269,iron:3.7,zinc:3.1,calories:579,qty:15,max:40,step:5,nutrients:['Vitamin E','Magnesium','Calcium','Phosphorus','Manganese','Riboflavin']},
+  {id:'walnuts',name:'Walnuts (Akhrot)',category:'nuts_seeds',unit:'kg',label:'g',price:786.5,protein:15.2,omega:9.10,fiber:6.7,calcium:98,iron:2.9,zinc:3.1,calories:654,qty:10,max:30,step:5,nutrients:['Omega-3 (ALA)','Vitamin E','Magnesium','Copper','Manganese','Folate','Polyphenols']},
+  {id:'cashews',name:'Cashews (Kaju)',category:'nuts_seeds',unit:'kg',label:'g',price:880,protein:18.2,omega:0.02,fiber:3.3,calcium:37,iron:6.7,zinc:5.8,calories:553,qty:10,max:30,step:5,nutrients:['Copper','Magnesium','Zinc','Iron','Vitamin K','Vitamin B6']},
+  {id:'peanuts',name:'Roasted Peanuts',category:'nuts_seeds',unit:'kg',label:'g',price:154,protein:25.8,omega:0.01,fiber:8.5,calcium:92,iron:4.6,zinc:3.3,calories:567,qty:20,max:50,step:5,nutrients:['Niacin (B3)','Folate','Vitamin E','Magnesium','Phosphorus','Manganese','Resveratrol']},
+  {id:'flax',name:'Flaxseed (Alsi) Powder',category:'nuts_seeds',unit:'kg',label:'g',price:217.8,protein:18.3,omega:22.8,fiber:27.3,calcium:255,iron:5.7,zinc:4.3,calories:534,qty:8,max:30,step:2,nutrients:['Omega-3 (ALA)','Lignans','Magnesium','Phosphorus','Copper','Manganese','Vitamin B1']},
+  {id:'chia',name:'Chia Seeds',category:'nuts_seeds',unit:'kg',label:'g',price:38.52,protein:16.5,omega:17.8,fiber:34.4,calcium:631,iron:7.7,zinc:4.6,calories:486,qty:10,max:30,step:5,nutrients:['Omega-3 (ALA)','Calcium','Manganese','Phosphorus','Magnesium','Fiber','Complete protein']},
+  {id:'pumpkin_seeds',name:'Pumpkin Seeds (Kaddu Beej)',category:'nuts_seeds',unit:'kg',label:'g',price:38.50,protein:30.2,omega:0.05,fiber:6.0,calcium:46,iron:8.8,zinc:7.8,calories:559,qty:10,max:30,step:5,nutrients:['Zinc','Magnesium','Iron','Tryptophan','Copper','Manganese','Vitamin K']},
+  {id:'sunflower',name:'Sunflower Seeds',category:'nuts_seeds',unit:'kg',label:'g',price:371.8,protein:20.8,omega:0.01,fiber:8.6,calcium:78,iron:5.3,zinc:5.0,calories:584,qty:10,max:30,step:5,nutrients:['Vitamin E','Selenium','Folate','Magnesium','Copper','Vitamin B1']},
+  {id:'sesame',name:'Sesame Seeds (Til)',category:'nuts_seeds',unit:'kg',label:'g',price:266.2,protein:17.7,omega:0.38,fiber:11.8,calcium:975,iron:14.6,zinc:7.8,calories:573,qty:10,max:30,step:5,nutrients:['Calcium','Iron','Magnesium','Zinc','Copper','Vitamin B1','Sesamin']},
+  {id:'ghee',name:'A2 Cow Ghee',category:'nuts_seeds',unit:'kg',label:'g',price:660,protein:0,omega:0.10,fiber:0,calcium:4,iron:0,zinc:0,calories:900,qty:15,max:30,step:5,nutrients:['Vitamin A','Vitamin D','Vitamin E','Vitamin K','Butyrate','CLA']},
+  {id:'coconut_oil',name:'Cold-Pressed Coconut Oil',category:'nuts_seeds',unit:'L',label:'ml',price:38.50,protein:0,omega:0.01,fiber:0,calcium:0,iron:0,zinc:0,calories:862,qty:15,max:30,step:5,nutrients:['MCTs','Lauric acid','Vitamin E','Antioxidants']},
+  {id:'olive_oil',name:'Extra Virgin Olive Oil',category:'nuts_seeds',unit:'L',label:'ml',price:786.5,protein:0,omega:0.76,fiber:0,calcium:1,iron:0.6,zinc:0,calories:884,qty:15,max:30,step:5,nutrients:['Monounsaturated fats','Vitamin E','Vitamin K','Polyphenols','Oleocanthal']},
+  {id:'mustard_oil',name:'Cold-Pressed Mustard Oil',category:'nuts_seeds',unit:'L',label:'ml',price:217.8,protein:0,omega:0.60,fiber:0,calcium:0,iron:0,zinc:0,calories:884,qty:15,max:30,step:5,nutrients:['Omega-3','Monounsaturated fats','Vitamin E','Allyl isothiocyanate']},
+  {id:'peanut_butter',name:'Natural Peanut Butter (No sugar)',category:'nuts_seeds',unit:'kg',label:'g',price:38.50,protein:25.0,omega:0.01,fiber:6.0,calcium:45,iron:1.9,zinc:2.8,calories:588,qty:20,max:50,step:5,nutrients:['Niacin','Vitamin E','Magnesium','Manganese','Resveratrol','Healthy fats']},
+
+  // Vegetables
+  {id:'spinach',name:'Spinach (Palak)',category:'vegetables',unit:'kg',label:'g',price:4.40,protein:2.9,omega:0.14,fiber:2.2,calcium:99,iron:2.7,zinc:0.5,calories:23,qty:80,max:200,step:10,nutrients:['Vitamin A','Vitamin K','Vitamin C','Folate (B9)','Iron','Magnesium','Lutein','Potassium']},
+  {id:'broccoli',name:'Broccoli',category:'vegetables',unit:'kg',label:'g',price:88,protein:2.8,omega:0.02,fiber:2.6,calcium:47,iron:0.7,zinc:0.4,calories:34,qty:80,max:200,step:10,nutrients:['Sulforaphane','Vitamin C','Vitamin K','Folate','Potassium','Vitamin A','Vitamin B6']},
+  {id:'carrot',name:'Carrot (Gajar)',category:'vegetables',unit:'kg',label:'g',price:38.5,protein:0.9,omega:0,fiber:2.8,calcium:33,iron:0.3,zinc:0.2,calories:41,qty:60,max:200,step:10,nutrients:['Beta-carotene (Vitamin A)','Biotin','Vitamin K','Potassium','Fiber','Vitamin B6']},
+  {id:'beetroot',name:'Beetroot (Chukandar)',category:'vegetables',unit:'kg',label:'g',price:4.45,protein:1.6,omega:0,fiber:2.8,calcium:16,iron:0.8,zinc:0.4,calories:43,qty:50,max:150,step:10,nutrients:['Dietary nitrates','Folate','Manganese','Potassium','Iron','Vitamin C']},
+  {id:'sweet_potato',name:'Sweet Potato (Shakarkandi)',category:'vegetables',unit:'kg',label:'g',price:33,protein:1.6,omega:0,fiber:3.0,calcium:30,iron:0.6,zinc:0.3,calories:86,qty:100,max:250,step:10,nutrients:['Beta-carotene','Vitamin C','Manganese','Potassium','Fiber','Vitamin B6']},
+  {id:'tomato',name:'Tomato (Tamatar)',category:'vegetables',unit:'kg',label:'g',price:33,protein:0.9,omega:0,fiber:1.2,calcium:10,iron:0.3,zinc:0.2,calories:18,qty:100,max:300,step:10,nutrients:['Vitamin C','Vitamin K','Potassium','Lycopene','Folate','Vitamin A']},
+  {id:'cucumber',name:'Cucumber (Kheera)',category:'vegetables',unit:'kg',label:'g',price:27.5,protein:0.7,omega:0,fiber:0.5,calcium:16,iron:0.3,zinc:0.2,calories:15,qty:100,max:300,step:10,nutrients:['Vitamin K','Potassium','Magnesium','Silica','Hydration']},
+  {id:'bell_pepper',name:'Bell Pepper (Capsicum)',category:'vegetables',unit:'kg',label:'g',price:66,protein:1.0,omega:0,fiber:1.7,calcium:7,iron:0.4,zinc:0.2,calories:31,qty:80,max:200,step:10,nutrients:['Vitamin C','Vitamin A','Vitamin B6','Folate','Potassium','Lutein']},
+  {id:'cauliflower',name:'Cauliflower (Phool Gobhi)',category:'vegetables',unit:'kg',label:'g',price:38.5,protein:1.9,omega:0.01,fiber:2.0,calcium:22,iron:0.4,zinc:0.3,calories:25,qty:80,max:200,step:10,nutrients:['Vitamin C','Vitamin K','Folate','Vitamin B6','Choline','Sulforaphane']},
+  {id:'green_beans',name:'Green Beans (French Beans)',category:'vegetables',unit:'kg',label:'g',price:5.50,protein:1.8,omega:0,fiber:2.7,calcium:37,iron:1.0,zinc:0.2,calories:31,qty:80,max:200,step:10,nutrients:['Vitamin C','Vitamin K','Folate','Silicon','Potassium','Fiber']},
+  {id:'drumstick',name:'Drumstick (Moringa Pods)',category:'vegetables',unit:'kg',label:'g',price:4.40,protein:2.1,omega:0,fiber:2.0,calcium:185,iron:0.8,zinc:0.6,calories:37,qty:50,max:150,step:10,nutrients:['Vitamin C','Calcium','Iron','Potassium','Protein','Vitamin A']},
+  {id:'bottle_gourd',name:'Bottle Gourd (Lauki)',category:'vegetables',unit:'kg',label:'g',price:27.5,protein:0.6,omega:0,fiber:0.5,calcium:26,iron:0.2,zinc:0.7,calories:14,qty:100,max:300,step:10,nutrients:['Vitamin C','Potassium','Fiber','Magnesium','Low calorie','Hydration']},
+  {id:'bitter_gourd',name:'Bitter Gourd (Karela)',category:'vegetables',unit:'kg',label:'g',price:38.5,protein:1.0,omega:0,fiber:2.8,calcium:19,iron:0.4,zinc:0.8,calories:17,qty:50,max:150,step:10,nutrients:['Charantin','Polypeptide-p','Vitamin C','Folate','Iron','Potassium']},
+  {id:'ridge_gourd',name:'Ridge Gourd (Turai)',category:'vegetables',unit:'kg',label:'g',price:33,protein:0.6,omega:0,fiber:1.2,calcium:20,iron:0.3,zinc:0.2,calories:20,qty:100,max:300,step:10,nutrients:['Vitamin C','Fiber','Potassium','Magnesium']},
+  {id:'snake_gourd',name:'Snake Gourd (Chichinda)',category:'vegetables',unit:'kg',label:'g',price:27.5,protein:0.6,omega:0,fiber:1.0,calcium:26,iron:0.4,zinc:0.2,calories:18,qty:100,max:300,step:10,nutrients:['Vitamin C','Fiber','Calcium','Magnesium']},
+  {id:'pumpkin_veg',name:'Pumpkin (Kaddu)',category:'vegetables',unit:'kg',label:'g',price:27.5,protein:1.0,omega:0,fiber:1.1,calcium:21,iron:0.8,zinc:0.3,calories:26,qty:100,max:300,step:10,nutrients:['Beta-carotene','Vitamin C','Potassium','Fiber','Lutein']},
+  {id:'ash_gourd',name:'Ash Gourd (Petha)',category:'vegetables',unit:'kg',label:'g',price:22,protein:0.4,omega:0,fiber:0.6,calcium:15,iron:0.3,zinc:0.1,calories:13,qty:150,max:400,step:10,nutrients:['Vitamin C','Fiber','Potassium','Very low calorie','Hydration']},
+  {id:'brinjal',name:'Brinjal / Eggplant (Baingan)',category:'vegetables',unit:'kg',label:'g',price:33,protein:1.0,omega:0,fiber:3.0,calcium:9,iron:0.2,zinc:0.2,calories:25,qty:100,max:300,step:10,nutrients:['Nasunin','Fiber','Potassium','Manganese','Folate','Antioxidants']},
+  {id:'potato',name:'Potato (Aloo)',category:'vegetables',unit:'kg',label:'g',price:27.5,protein:2.0,omega:0,fiber:2.2,calcium:12,iron:0.8,zinc:0.3,calories:77,qty:100,max:300,step:10,nutrients:['Potassium','Vitamin C','Vitamin B6','Fiber','Resistant starch (cooled)']},
+  {id:'onion',name:'Onion (Pyaz)',category:'vegetables',unit:'kg',label:'g',price:33,protein:1.1,omega:0,fiber:1.7,calcium:23,iron:0.2,zinc:0.2,calories:40,qty:80,max:300,step:10,nutrients:['Quercetin','Prebiotic fructans','Folate','Potassium','Vitamin C']},
+  {id:'garlic',name:'Garlic (Lehsun)',category:'vegetables',unit:'kg',label:'g',price:13.20,protein:6.4,omega:0,fiber:2.1,calcium:181,iron:1.7,zinc:1.2,calories:149,qty:10,max:30,step:2,nutrients:['Allicin','Vitamin C','Vitamin B6','Manganese','Selenium']},
+  {id:'ginger',name:'Ginger (Adrak)',category:'vegetables',unit:'kg',label:'g',price:88,protein:1.8,omega:0,fiber:2.0,calcium:16,iron:0.6,zinc:0.3,calories:80,qty:15,max:50,step:2,nutrients:['Gingerol','Vitamin B6','Magnesium','Potassium','Manganese']},
+  {id:'coriander',name:'Coriander Leaves (Dhaniya)',category:'vegetables',unit:'kg',label:'g',price:4.40,protein:2.1,omega:0,fiber:2.8,calcium:67,iron:1.8,zinc:0.5,calories:23,qty:20,max:100,step:5,nutrients:['Vitamin A','Vitamin C','Vitamin K','Folate','Potassium']},
+  {id:'mint',name:'Mint Leaves (Pudina)',category:'vegetables',unit:'kg',label:'g',price:4.40,protein:3.8,omega:0.10,fiber:8.0,calcium:243,iron:5.1,zinc:1.1,calories:70,qty:15,max:50,step:5,nutrients:['Vitamin A','Vitamin C','Iron','Calcium','Menthol','Antioxidants']},
+  {id:'curry_leaves',name:'Curry Leaves (Kadi Patta)',category:'vegetables',unit:'kg',label:'g',price:5.50,protein:6.1,omega:0,fiber:6.4,calcium:830,iron:0.9,zinc:0.1,calories:108,qty:10,max:30,step:2,nutrients:['Vitamin A','Vitamin C','Calcium','Iron','Antioxidants']},
+  {id:'amaranth_leaves',name:'Amaranth Leaves (Chaulai)',category:'vegetables',unit:'kg',label:'g',price:38.5,protein:2.5,omega:0.03,fiber:2.2,calcium:215,iron:2.3,zinc:0.9,calories:23,qty:80,max:200,step:10,nutrients:['Vitamin A','Vitamin C','Calcium','Iron','Folate','Protein']},
+  {id:'fenugreek_leaves',name:'Fenugreek Leaves (Methi)',category:'vegetables',unit:'kg',label:'g',price:33,protein:4.4,omega:0,fiber:4.4,calcium:395,iron:6.5,zinc:0.9,calories:49,qty:50,max:150,step:10,nutrients:['Iron','Calcium','Fiber','Galactomannan','Vitamin A','Vitamin C','Blood sugar support']},
+  {id:'radish',name:'Radish (Mooli)',category:'vegetables',unit:'kg',label:'g',price:27.5,protein:0.7,omega:0,fiber:1.6,calcium:25,iron:0.3,zinc:0.3,calories:16,qty:80,max:250,step:10,nutrients:['Vitamin C','Folate','Potassium','Fiber','Anthocyanins']},
+  {id:'carrot_leaves',name:'Carrot Greens',category:'vegetables',unit:'kg',label:'g',price:22,protein:1.0,omega:0,fiber:2.0,calcium:50,iron:1.0,zinc:0.2,calories:20,qty:50,max:150,step:10,nutrients:['Vitamin A','Vitamin C','Vitamin K','Calcium','Potassium']},
+  {id:'turnip',name:'Turnip (Shalgam)',category:'vegetables',unit:'kg',label:'g',price:27.5,protein:0.9,omega:0,fiber:1.8,calcium:30,iron:0.3,zinc:0.3,calories:28,qty:100,max:300,step:10,nutrients:['Vitamin C','Fiber','Potassium','Glucosinolates']},
+  {id:'yam',name:'Yam (Suran)',category:'vegetables',unit:'kg',label:'g',price:38.5,protein:1.5,omega:0,fiber:4.1,calcium:17,iron:0.5,zinc:0.2,calories:118,qty:80,max:200,step:10,nutrients:['Vitamin C','Potassium','Fiber','Vitamin B6','Manganese']},
+  {id:'colocasia',name:'Colocasia / Taro (Arbi)',category:'vegetables',unit:'kg',label:'g',price:4.40,protein:1.5,omega:0,fiber:4.1,calcium:43,iron:0.5,zinc:0.2,calories:112,qty:80,max:200,step:10,nutrients:['Fiber','Vitamin C','Potassium','Vitamin E','Magnesium']},
+  {id:'cluster_beans',name:'Cluster Beans (Gavar)',category:'vegetables',unit:'kg',label:'g',price:4.40,protein:3.0,omega:0,fiber:4.0,calcium:130,iron:1.4,zinc:0.5,calories:35,qty:80,max:200,step:10,nutrients:['Vitamin C','Vitamin K','Folate','Calcium','Iron','Fiber']},
+  {id:'broad_beans',name:'Broad Beans (Sem)',category:'vegetables',unit:'kg',label:'g',price:5.50,protein:7.6,omega:0,fiber:5.4,calcium:36,iron:1.5,zinc:0.7,calories:88,qty:80,max:200,step:10,nutrients:['Protein','Fiber','Folate','Iron','Magnesium','Potassium']},
+  {id:'peas',name:'Green Peas (Matar)',category:'vegetables',unit:'kg',label:'g',price:66,protein:5.4,omega:0,fiber:5.1,calcium:25,iron:1.5,zinc:1.2,calories:81,qty:80,max:200,step:10,nutrients:['Vitamin C','Vitamin K','Folate','Iron','Manganese','Plant protein']},
+  {id:'corn',name:'Sweet Corn (Makka)',category:'vegetables',unit:'kg',label:'g',price:4.40,protein:3.3,omega:0.01,fiber:2.7,calcium:2,iron:0.5,zinc:0.5,calories:86,qty:100,max:250,step:10,nutrients:['Fiber','Vitamin B1','Folate','Vitamin C','Magnesium','Lutein','Zeaxanthin']},
+  {id:'mushroom',name:'Button Mushroom',category:'vegetables',unit:'kg',label:'g',price:217.8,protein:3.1,omega:0,fiber:1.0,calcium:3,iron:0.5,zinc:0.5,calories:22,qty:80,max:200,step:10,nutrients:['Vitamin D','Selenium','Riboflavin','Niacin','Potassium','Beta-glucan']},
+  {id:'cabbage',name:'Cabbage (Patta Gobhi)',category:'vegetables',unit:'kg',label:'g',price:27.5,protein:1.3,omega:0,fiber:2.5,calcium:40,iron:0.5,zinc:0.2,calories:25,qty:100,max:300,step:10,nutrients:['Vitamin C','Vitamin K','Folate','Fiber','Anthocyanins','Glucosinolates']},
+  {id:'lettuce',name:'Lettuce (Salad Patta)',category:'vegetables',unit:'kg',label:'g',price:5.50,protein:1.4,omega:0,fiber:1.3,calcium:36,iron:0.9,zinc:0.2,calories:15,qty:50,max:150,step:10,nutrients:['Vitamin A','Vitamin K','Folate','Potassium','Fiber','Hydration']},
+
+  // Fruits
+  {id:'amla',name:'Indian Gooseberry (Amla)',category:'fruits',unit:'kg',label:'g',price:66,protein:0.9,omega:0,fiber:4.3,calcium:25,iron:0.3,zinc:0.1,calories:44,qty:20,max:100,step:5,nutrients:['Vitamin C (600mg)','Polyphenols','Iron','Calcium','Fiber','Immunity boost','Iron absorption']},
+  {id:'apple',name:'Apple (Seb)',category:'fruits',unit:'kg',label:'g',price:13.20,protein:0.3,omega:0,fiber:2.4,calcium:6,iron:0.1,zinc:0.04,calories:52,qty:150,max:300,step:10,nutrients:['Pectin fiber','Quercetin','Potassium','Vitamin K','Vitamin C','Gut health','Cholesterol']},
+  {id:'avocado',name:'Avocado',category:'fruits',unit:'kg',label:'g',price:27.50,protein:2.0,omega:0.11,fiber:6.7,calcium:12,iron:0.6,zinc:0.6,calories:160,qty:50,max:150,step:10,nutrients:['Monounsaturated fats (15-23g)','Potassium','Fiber','Vitamin K','Folate','Vitamin E','Heart & brain health']},
+  {id:'banana',name:'Banana (Kela)',category:'fruits',unit:'kg',label:'g',price:4.40,protein:1.1,omega:0,fiber:2.6,calcium:5,iron:0.3,zinc:0.2,calories:89,qty:100,max:300,step:10,nutrients:['Potassium','Vitamin B6','Vitamin C','Magnesium','Manganese','Fiber','Muscle recovery','Fast energy']},
+  {id:'chikoo',name:'Chikoo / Sapota',category:'fruits',unit:'kg',label:'g',price:66,protein:0.4,omega:0,fiber:5.3,calcium:21,iron:0.8,zinc:0.1,calories:83,qty:100,max:250,step:10,nutrients:['Fiber','Iron','Potassium','Natural sugars','Tannins','Digestion','Quick energy']},
+  {id:'custard_apple',name:'Custard Apple (Sitaphal)',category:'fruits',unit:'kg',label:'g',price:88,protein:1.6,omega:0,fiber:2.4,calcium:30,iron:0.6,zinc:0.2,calories:101,qty:100,max:250,step:10,nutrients:['Vitamin C','Vitamin B6','Magnesium','Potassium','Fiber','Mood support','Heart health']},
+  {id:'dragon_fruit',name:'Dragon Fruit',category:'fruits',unit:'kg',label:'g',price:165,protein:1.1,omega:0,fiber:3.0,calcium:18,iron:0.3,zinc:0.1,calories:50,qty:150,max:300,step:10,nutrients:['Prebiotic fiber','Magnesium','Antioxidants','Low sugar','Gut-friendly','Vitamin C']},
+  {id:'figs',name:'Figs (Anjeer - Fresh)',category:'fruits',unit:'kg',label:'g',price:38.50,protein:3.3,omega:0,fiber:9.8,calcium:162,iron:2.0,zinc:0.5,calories:249,qty:30,max:100,step:5,nutrients:['Calcium','Potassium','Magnesium','Iron','Fiber','Vitamin K','Bone strength','Digestion']},
+  {id:'grapes',name:'Grapes (Angoor)',category:'fruits',unit:'kg',label:'g',price:88,protein:0.7,omega:0,fiber:0.9,calcium:10,iron:0.3,zinc:0.1,calories:69,qty:100,max:250,step:10,nutrients:['Resveratrol','Polyphenols','Vitamin C','Vitamin K','Potassium','Copper','Blood vessels','Anti-inflammatory']},
+  {id:'guava',name:'Guava (Amrood)',category:'fruits',unit:'kg',label:'g',price:5.50,protein:2.6,omega:0.11,fiber:5.4,calcium:18,iron:0.3,zinc:0.2,calories:68,qty:100,max:250,step:10,nutrients:['Vitamin C (200mg+)','Lycopene','Fiber','Folate','Potassium','Vitamin A','Highest protein & fiber']},
+  {id:'jackfruit',name:'Jackfruit (Kathal)',category:'fruits',unit:'kg',label:'g',price:4.40,protein:1.7,omega:0,fiber:1.5,calcium:24,iron:0.2,zinc:0.1,calories:95,qty:100,max:250,step:10,nutrients:['Potassium','Vitamin C','B vitamins','Fiber','Sustained energy','Muscle support']},
+  {id:'jamun',name:'Java Plum (Jamun)',category:'fruits',unit:'kg',label:'g',price:88,protein:0.7,omega:0,fiber:0.9,calcium:19,iron:0.2,zinc:0.1,calories:62,qty:100,max:250,step:10,nutrients:['Anthocyanins','Jamboline','Iron','Potassium','Vitamin C','Blood sugar regulation','Oral health']},
+  {id:'kiwi',name:'Kiwi',category:'fruits',unit:'kg',label:'g',price:266.2,protein:1.1,omega:0.05,fiber:3.0,calcium:34,iron:0.3,zinc:0.1,calories:61,qty:80,max:200,step:10,nutrients:['Vitamin C','Vitamin E','Actinidin enzyme','Folate','Potassium','Protein digestion','Immune defense']},
+  {id:'lychee',name:'Lychee (Litchi)',category:'fruits',unit:'kg',label:'g',price:13.20,protein:0.8,omega:0,fiber:1.3,calcium:5,iron:0.3,zinc:0.1,calories:66,qty:100,max:250,step:10,nutrients:['Vitamin C','Copper','Potassium','Vitamin B6','Oligonol','Circulation','Skin health']},
+  {id:'mango',name:'Mango (Aam)',category:'fruits',unit:'kg',label:'g',price:121,protein:0.8,omega:0.02,fiber:1.6,calcium:11,iron:0.2,zinc:0.1,calories:60,qty:100,max:250,step:10,nutrients:['Beta-carotene (Vitamin A)','Folate','Vitamin C','Vitamin B6','Potassium','Mangiferin','Vision','Skin','Immunity']},
+  {id:'muskmelon',name:'Muskmelon (Kharbuja)',category:'fruits',unit:'kg',label:'g',price:33,protein:0.8,omega:0,fiber:0.9,calcium:9,iron:0.2,zinc:0.1,calories:34,qty:150,max:400,step:10,nutrients:['Vitamin A','Vitamin C','Potassium','Beta-carotene','Folate','~95% water','Low-calorie hydration']},
+  {id:'orange',name:'Orange (Santra)',category:'fruits',unit:'kg',label:'g',price:88,protein:0.9,omega:0,fiber:2.4,calcium:40,iron:0.1,zinc:0.1,calories:47,qty:150,max:300,step:10,nutrients:['Vitamin C','Folate','Hesperidin','Potassium','Fiber','Immunity','Blood vessels']},
+  {id:'papaya',name:'Papaya (Papita)',category:'fruits',unit:'kg',label:'g',price:4.40,protein:0.5,omega:0,fiber:1.7,calcium:20,iron:0.3,zinc:0.1,calories:43,qty:150,max:300,step:10,nutrients:['Papain enzyme','Vitamin A','Vitamin C','Folate','Potassium','Magnesium','Digestion','Bloating relief']},
+  {id:'pear',name:'Pear (Nashpati)',category:'fruits',unit:'kg',label:'g',price:88,protein:0.4,omega:0,fiber:3.1,calcium:9,iron:0.2,zinc:0.1,calories:57,qty:150,max:300,step:10,nutrients:['Soluble fiber','Copper','Potassium','Vitamin C','Vitamin K','Gentle on stomach','Gut regularity']},
+  {id:'pomegranate',name:'Pomegranate (Anaar)',category:'fruits',unit:'kg',label:'g',price:165,protein:1.7,omega:0.05,fiber:4.0,calcium:10,iron:0.3,zinc:0.4,calories:83,qty:100,max:250,step:10,nutrients:['Punicalagins','Vitamin K','Folate','Potassium','Polyphenols','Iron','Blood pressure','Anti-inflammatory']},
+  {id:'watermelon',name:'Watermelon (Tarbooz)',category:'fruits',unit:'kg',label:'g',price:27.5,protein:0.6,omega:0,fiber:0.4,calcium:7,iron:0.2,zinc:0.1,calories:30,qty:200,max:500,step:20,nutrients:['Vitamin C','Vitamin A','Lycopene','Potassium','Citrulline','Hydration','Heart health']},
+  {id:'coconut_water',name:'Coconut Water',category:'fruits',unit:'L',label:'ml',price:4.40,protein:0.7,omega:0,fiber:1.1,calcium:24,iron:0.3,zinc:0.1,calories:19,qty:200,max:500,step:50,nutrients:['Potassium','Magnesium','Calcium','Sodium','Vitamin C','Electrolytes','Natural sports drink']},
+
+  // Grains & Millets
+  {id:'amaranth',name:'Amaranth (Rajgira)',category:'grains_powders',unit:'kg',label:'g',price:165,protein:14.0,omega:0.05,fiber:6.7,calcium:159,iron:7.6,zinc:2.9,calories:371,qty:50,max:150,step:10,nutrients:['Complete protein (lysine)','Calcium','Iron','Magnesium','Fiber','Gluten-free','Bone health']},
+  {id:'barley',name:'Barley (Jau)',category:'grains_powders',unit:'kg',label:'g',price:4.45,protein:12.5,omega:0.02,fiber:17.3,calcium:33,iron:3.6,zinc:2.1,calories:354,qty:50,max:150,step:10,nutrients:['Beta-glucan','Selenium','Fiber','Magnesium','Vitamin B1','Iron','Cholesterol','Blood sugar']},
+  {id:'barnyard_millet',name:'Barnyard Millet (Sanwa)',category:'grains_powders',unit:'kg',label:'g',price:90,protein:6.0,omega:0.02,fiber:10.0,calcium:20,iron:15.0,zinc:1.0,calories:342,qty:50,max:150,step:10,nutrients:['Highest iron','High fiber','Low GI','Gluten-free','Protein','Phosphorus','Diabetes management']},
+  {id:'brown_rice',name:'Brown Rice',category:'grains_powders',unit:'kg',label:'g',price:77,protein:7.5,omega:0.03,fiber:3.5,calcium:23,iron:1.5,zinc:2.0,calories:370,qty:80,max:250,step:10,nutrients:['Manganese','Selenium','Magnesium','Vitamin B1','Vitamin B3','Fiber','Slower digestion']},
+  {id:'buckwheat',name:'Buckwheat (Kuttu)',category:'grains_powders',unit:'kg',label:'g',price:121,protein:13.0,omega:0.05,fiber:10.0,calcium:18,iron:2.2,zinc:2.4,calories:343,qty:50,max:150,step:10,nutrients:['Complete protein','Rutin','Magnesium','Copper','Gluten-free','Blood vessel health']},
+  {id:'corn_maize',name:'Corn / Maize (Makka)',category:'grains_powders',unit:'kg',label:'g',price:38.5,protein:8.8,omega:0.01,fiber:7.3,calcium:7,iron:2.4,zinc:1.5,calories:361,qty:60,max:200,step:10,nutrients:['Lutein','Zeaxanthin','Insoluble fiber','Eye health','Digestive regularity']},
+  {id:'ragi',name:'Finger Millet (Ragi/Nachni)',category:'grains_powders',unit:'kg',label:'g',price:5.55,protein:7.3,omega:0.02,fiber:11.5,calcium:344,iron:3.9,zinc:2.3,calories:328,qty:30,max:100,step:5,nutrients:['Extreme calcium (344mg)','Polyphenols','Iron','Gluten-free','Bone health','Anemia prevention']},
+  {id:'foxtail_millet',name:'Foxtail Millet (Kangni)',category:'grains_powders',unit:'kg',label:'g',price:88,protein:12.0,omega:0.02,fiber:8.0,calcium:31,iron:2.8,zinc:2.4,calories:351,qty:50,max:150,step:10,nutrients:['Vitamin B1','Iron','Complex carbs','Nerve function','Steady blood sugar','Gluten-free']},
+  {id:'kodo_millet',name:'Kodo Millet (Kodra)',category:'grains_powders',unit:'kg',label:'g',price:85,protein:8.0,omega:0.02,fiber:9.0,calcium:27,iron:0.5,zinc:1.0,calories:353,qty:50,max:150,step:10,nutrients:['Polyphenols','Lecithin','Fiber','Easy digest','Nervous system','Gluten-free']},
+  {id:'little_millet',name:'Little Millet (Kutki)',category:'grains_powders',unit:'kg',label:'g',price:90,protein:9.0,omega:0.02,fiber:7.6,calcium:17,iron:1.2,zinc:1.5,calories:341,qty:50,max:150,step:10,nutrients:['Iron','Zinc','Slow-digesting starch','B vitamins','Magnesium','Low GI','Antioxidants']},
+  {id:'oats',name:'Oats (Rolled/Steel-Cut)',category:'grains_powders',unit:'kg',label:'g',price:217.8,protein:13.2,omega:0.07,fiber:10.6,calcium:54,iron:4.7,zinc:4.0,calories:389,qty:50,max:150,step:10,nutrients:['Beta-glucan','Avenanthramides','Manganese','Magnesium','Iron','Zinc','LDL cholesterol','Satiety']},
+  {id:'pearl_millet',name:'Pearl Millet (Bajra)',category:'grains_powders',unit:'kg',label:'g',price:4.40,protein:11.0,omega:0.03,fiber:11.6,calcium:42,iron:8.0,zinc:2.3,calories:378,qty:60,max:200,step:10,nutrients:['Iron','Zinc','Magnesium','Phosphorus','Warming grain','Dense energy','Gluten-free']},
+  {id:'poha',name:'Flattened Rice (Poha)',category:'grains_powders',unit:'kg',label:'g',price:66,protein:6.5,omega:0.01,fiber:1.2,calcium:20,iron:20.0,zinc:1.0,calories:346,qty:80,max:200,step:10,nutrients:['High iron','Fast-digesting carbs','Probiotics (fermented)','B vitamins','Light on stomach']},
+  {id:'proso_millet',name:'Proso Millet (Chena)',category:'grains_powders',unit:'kg',label:'g',price:88,protein:12.0,omega:0.02,fiber:8.5,calcium:14,iron:0.8,zinc:1.7,calories:356,qty:50,max:150,step:10,nutrients:['Lecithin','Niacin (B3)','Phosphorus','Brain function','Healthy lipids','Gluten-free']},
+  {id:'quinoa',name:'Quinoa',category:'grains_powders',unit:'kg',label:'g',price:38.50,protein:14.1,omega:0.16,fiber:7.0,calcium:47,iron:4.6,zinc:3.1,calories:368,qty:50,max:150,step:10,nutrients:['All 9 essential amino acids','Folate','Magnesium','Complete protein','Gluten-free','Seed-grain']},
+  {id:'red_rice',name:'Red Rice',category:'grains_powders',unit:'kg',label:'g',price:88,protein:7.5,omega:0.03,fiber:4.5,calcium:28,iron:2.4,zinc:2.0,calories:350,qty:80,max:250,step:10,nutrients:['Anthocyanins','Zinc','Iron','Higher antioxidants','Than white/brown rice']},
+  {id:'rye',name:'Rye',category:'grains_powders',unit:'kg',label:'g',price:66,protein:10.3,omega:0.02,fiber:15.1,calcium:33,iron:2.7,zinc:2.6,calories:338,qty:50,max:150,step:10,nutrients:['Arabinoxylan fiber','Manganese','Phosphorus','Strong fullness','Insulin sensitivity']},
+  {id:'semolina',name:'Semolina (Sooji/Rava)',category:'grains_powders',unit:'kg',label:'g',price:38,protein:12.7,omega:0.01,fiber:3.9,calcium:17,iron:1.2,zinc:1.1,calories:360,qty:50,max:150,step:10,nutrients:['B vitamins (folate, thiamine)','Iron','Quick energy','Choose whole-wheat for fiber']},
+  {id:'sorghum',name:'Sorghum (Jowar)',category:'grains_powders',unit:'kg',label:'g',price:4.45,protein:10.0,omega:0.02,fiber:6.7,calcium:25,iron:4.1,zinc:1.6,calories:329,qty:60,max:200,step:10,nutrients:['Polyphenols','Potassium','Phosphorus','Gluten-free','Heart health','Gut health']},
+  {id:'wheat',name:'Whole Wheat Flour (Atta)',category:'grains_powders',unit:'kg',label:'g',price:38.5,protein:13.0,omega:0.05,fiber:10.7,calcium:34,iron:3.5,zinc:2.5,calories:340,qty:100,max:300,step:10,nutrients:['Insoluble fiber','B vitamins','Selenium','Zinc','Sustained energy','Digestion']},
+  {id:'wheat_bran',name:'Wheat Bran (Choker)',category:'grains_powders',unit:'kg',label:'g',price:33,protein:16.0,omega:0.05,fiber:42.0,calcium:73,iron:10.0,zinc:7.3,calories:216,qty:20,max:60,step:5,nutrients:['Very high fiber','Iron','Magnesium','Zinc','B vitamins','Phytochemicals']},
+  {id:'oat_bran',name:'Oat Bran',category:'grains_powders',unit:'kg',label:'g',price:165,protein:17.0,omega:0.07,fiber:15.0,calcium:58,iron:5.4,zinc:3.2,calories:246,qty:30,max:80,step:5,nutrients:['Beta-glucan','Fiber','Protein','Magnesium','Iron','Zinc','Antioxidants']},
+  {id:'besan',name:'Besan (Chickpea Flour)',category:'grains_powders',unit:'kg',label:'g',price:90,protein:22.0,omega:0.10,fiber:11.0,calcium:45,iron:4.9,zinc:2.8,calories:387,qty:50,max:150,step:10,nutrients:['Protein','Fiber','Folate','Iron','Magnesium','Low GI','Gluten-free']},
+  {id:'soy_flour',name:'Soy Flour (Defatted)',category:'grains_powders',unit:'kg',label:'g',price:121,protein:50.0,omega:0.30,fiber:17.0,calcium:240,iron:8.2,zinc:4.0,calories:330,qty:30,max:80,step:5,nutrients:['Complete protein','Calcium','Iron','Isoflavones','Fiber','B vitamins']},
+  {id:'rice_flour',name:'Rice Flour',category:'grains_powders',unit:'kg',label:'g',price:5.50,protein:6.0,omega:0.01,fiber:2.4,calcium:10,iron:0.4,zinc:0.8,calories:366,qty:80,max:200,step:10,nutrients:['Gluten-free','Carbohydrates','Easy digest','B vitamins','Low fat']},
+  {id:'corn_flour',name:'Corn Flour (Makki Atta)',category:'grains_powders',unit:'kg',label:'g',price:4.45,protein:7.0,omega:0.02,fiber:7.3,calcium:7,iron:2.4,zinc:1.5,calories:361,qty:60,max:200,step:10,nutrients:['Fiber','Iron','Magnesium','Gluten-free','Antioxidants','Carotenoids']},
+  {id:'upma_rava',name:'Upma Rava (Coarse)',category:'grains_powders',unit:'kg',label:'g',price:4.40,protein:12.0,omega:0.01,fiber:3.5,calcium:15,iron:1.0,zinc:1.0,calories:360,qty:80,max:200,step:10,nutrients:['Protein','Fiber','Iron','Magnesium','Selenium']},
+  {id:'vermicelli',name:'Vermicelli (Sevai)',category:'grains_powders',unit:'kg',label:'g',price:77,protein:11.0,omega:0.01,fiber:1.5,calcium:20,iron:1.2,zinc:1.0,calories:350,qty:80,max:200,step:10,nutrients:['Carbohydrates','Protein','Low fat','Quick cook']},
+  {id:'sago',name:'Sago (Sabudana)',category:'grains_powders',unit:'kg',label:'g',price:90,protein:0.2,omega:0,fiber:0.9,calcium:20,iron:1.5,zinc:0.1,calories:358,qty:50,max:150,step:10,nutrients:['Carbohydrates','Calcium','Iron','Gluten-free','Energy','Fasting food']},
+];
+
+// Balanced 3000 plan meeting minimum nutrition needs
+const preset=[
+  ['eggs',4,6.5],
+  ['egg_whites',4,4],
+  ['milk',300,56],
+  ['paneer',60,380],
+  ['curd',100,120],
+  ['chana',50,110],
+  ['moong',40,120],
+  ['toor',30,140],
+  ['almonds',12,750],
+  ['walnuts',8,650],
+  ['chia',8,320],
+  ['flax',8,180],
+  ['pumpkin_seeds',8,350],
+  ['spinach',80,40],
+  ['broccoli',80,80],
+  ['carrot',60,35],
+  ['tomato',80,30],
+  ['banana',100,40],
+  ['guava',100,50],
+  ['pomegranate',80,150],
+  ['amla',10,60],
+  ['ragi',30,55],
+  ['oats',40,180],
+  ['brown_rice',80,70],
+  ['wheat',80,35],
+  ['barley',30,45],
+  ['ghee',10,600],
+  ['olive_oil',10,650],
+  ['mustard_oil',5,180],
+];
+
+let budget=3000, selected=[],activeCat='all',search='';
+const $=id=>document.getElementById(id);
+const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const num=n=>Number(n)||0;
+function notify(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hidden-toast');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.add('hidden-toast'),2100);}
+function getItem(id){return catalog.find(x=>x.id===id);}
+function metrics(item,entry){
+  const q=Math.max(0,num(entry.qty)),p=Math.max(0,num(entry.price));
+  const getVal=(val)=>isNaN(val)?0:val;
+  if(item.unit==='pc') return {protein:q*getVal(item.protein),omega:q*getVal(item.omega),fiber:q*getVal(item.fiber),calcium:q*getVal(item.calcium),iron:q*getVal(item.iron),zinc:q*getVal(item.zinc),calories:q*getVal(item.calories),monthlyQty:`${q*30} ${item.label}`,cost:q*30*p};
+  const monthly=q*30/1000,unit=item.unit==='L'?'L':'kg';
+  return {protein:q/100*getVal(item.protein),omega:q/100*getVal(item.omega),fiber:q/100*getVal(item.fiber),calcium:q/100*getVal(item.calcium),iron:q/100*getVal(item.iron),zinc:q/100*getVal(item.zinc),calories:q/100*getVal(item.calories),monthlyQty:monthly<1&&item.unit==='kg'?`${q*30} g`:`${monthly.toFixed(2).replace(/\.00$/,'')} ${unit}`,cost:monthly*p};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({budget,selected,catalog}));}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d){budget=num(d.budget)||3000;selected=Array.isArray(d.selected)?d.selected:[];if(Array.isArray(d.catalog))catalog.splice(0,catalog.length,...d.catalog);loadLastOpenedPlan();return;}}catch(e){}loadPreset();}
+function loadLastOpenedPlan(){
+  try{
+    const lastPlan=localStorage.getItem(LAST_PLAN_KEY);
+    if(lastPlan){
+      const plans=getSavedPlans();
+      if(plans[lastPlan]){
+        loadPlan(lastPlan);
+        return true;
+      }
+    }
+  }catch(e){}
+  return false;
+}
+function updateLoadButtonText(){
+  const plans=getSavedPlans();const entries=Object.entries(plans);
+  if(entries.length){
+    entries.sort((a,b)=>b[1].savedAt-a[1].savedAt);
+    const total=entries[0][1].total;
+    $('btnPreset').textContent=`Load ₹${total} Plan`;
+  }else{
+    $('btnPreset').textContent='Load 3000 Plan';
+  }
+}
+function loadPreset(){budget=3000;selected=preset.map(([id,qty,price])=>({id,qty,price}));renderPlanSelector();updateLoadButtonText();}
+
+function getSavedPlans(){try{return JSON.parse(localStorage.getItem(PLANS_KEY))||{};}catch(e){return{}}}
+function savePlans(plans){try{localStorage.setItem(PLANS_KEY,JSON.stringify(plans));}catch(e){}}
+function renderPlanSelector(){
+  const plans=getSavedPlans();const sel=$('planSelector');const current=sel.value;
+  sel.innerHTML='<option value="">Select a plan</option>'+Object.entries(plans).map(([name,plan])=>`<option value="${name}">${name} (${plan.items.length} items)</option>`).join('');
+  if(current && plans[current]) sel.value=current;
+}
+
+function saveCurrentPlan(name, isUpdate=false){
+  const plans=getSavedPlans();
+  const items=selected.map(e=>{return {id:e.id,qty:e.qty,price:e.price}}); // Save exact current prices
+  const total=items.reduce((sum,e)=>{const item=getItem(e.id);if(!item)return sum;const q=e.qty;if(item.unit==='pc')return sum+q*30*e.price;return sum+(q*30/1000)*e.price;},0);
+  const currentBudget=Math.max(0,num($('budgetInput').value))||3000;
+  if(total>currentBudget){notify(`Plan exceeds ₹${Math.round(currentBudget)} budget (₹${Math.round(total)}). Reduce quantities or increase budget.`);return false;}
+  if(isUpdate && plans[name]){
+    plans[name]={items,savedAt:Date.now(),total:Math.round(total)};
+    savePlans(plans);renderPlanSelector();notify(`Plan "${name}" updated.`);return true;
+  }
+  if(!isUpdate && plans[name]){
+    if(!confirm(`Plan "${name}" exists. Update it?`)) return false;
+    plans[name]={items,savedAt:Date.now(),total:Math.round(total)};
+    savePlans(plans);renderPlanSelector();notify(`Plan "${name}" updated.`);return true;
+  }
+  plans[name]={items,savedAt:Date.now(),total:Math.round(total)};
+  savePlans(plans);renderPlanSelector();notify(`Plan "${name}" saved.`);return true;
+}
+
+function loadPlan(name){
+  const plans=getSavedPlans();const plan=plans[name];if(!plan)return false;
+  selected=plan.items.map(e=>({id:e.id,qty:e.qty,price:e.price}));
+  // Don't reset budget - keep user's entered budget limit
+  save();render();renderPlanSelector();
+  $('planSelector').value=name;
+  updateLoadButtonText();
+  notify(`Loaded "${name}" (₹${plan.total}/month).`);
+  localStorage.setItem(LAST_PLAN_KEY,name);
+  return true;
+}
+
+function loadMostRecentPlan(){
+  const plans=getSavedPlans();const entries=Object.entries(plans);
+  if(!entries.length)return false;
+  entries.sort((a,b)=>b[1].savedAt-a[1].savedAt);
+  return loadPlan(entries[0][0]);
+}
+
+function renderCatalog(){
+  const filtered=catalog.filter(x=>(activeCat==='all'||x.category===activeCat)&&(`${x.name} ${(x.nutrients||[]).join(' ')}`.toLowerCase().includes(search)));
+  const getVal=(val)=>isNaN(val)?0:val;
+  $('catalog').innerHTML=filtered.length?filtered.map(x=>{const s=selected.find(y=>y.id===x.id);return `<div class="food-card rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-2 hover:border-[#a8d5ba]"><div class="min-w-0"><div class="font-bold text-[11px] text-slate-700">${x.name}</div><div class="text-[10px] text-slate-400 mt-1">${getVal(x.protein)}g protein · ${getVal(x.omega)>0?getVal(x.omega)+'g Ω3 · ':''}${getVal(x.fiber)}g fiber · ${getVal(x.calcium)>0?getVal(x.calcium)+'mg Ca · ':''}${getVal(x.iron)>0?getVal(x.iron)+'mg Fe · ':''}${getVal(x.zinc)>0?getVal(x.zinc)+'mg Zn · ':''}₹${x.price}/${x.unit==='pc'?'pc':x.unit}</div></div><button data-add="${x.id}" class="shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold ${s?'bg-[#e8f5e9] text-[#2e7d32]':'bg-[#4a7c59] text-white'}">${s?`+ ${s.qty}${x.label}`:'+ Add'}</button></div>`}).join(''):'<p class="text-xs text-slate-400 text-center py-5">No matching foods found.</p>';
+}
+function renderTable(){
+  $('itemCount').textContent=selected.length;
+  if(!selected.length){$('tableBody').innerHTML='<tr><td colspan="6" class="text-center text-slate-400 py-12">No items selected. Add food items from the Food Catalog.</td></tr>';return;}
+  $('tableBody').innerHTML=selected.map(e=>{const x=getItem(e.id);if(!x)return '';const m=metrics(x,e);const max=Math.max(x.max||300,num(e.qty));
+  const p=isNaN(m.protein)?0:m.protein, o=isNaN(m.omega)?0:m.omega, f=isNaN(m.fiber)?0:m.fiber;
+  const ca=isNaN(m.calcium)?0:m.calcium, fe=isNaN(m.iron)?0:m.iron, zn=isNaN(m.zinc)?0:m.zinc;
+  const cal=isNaN(m.calories)?0:m.calories;
+  return `<tr data-id="${x.id}" class="hover:bg-slate-50/70"><td class="px-4 py-3"><div class="font-bold text-slate-700">${x.name}</div><div class="text-[10px] text-slate-400 mt-1">${categories[x.category]||'Custom'}</div></td><td class="px-3 py-3"><div class="inline-flex items-center border border-slate-200 rounded-lg px-2 py-1"><span class="text-slate-400 mr-1">₹</span><input class="price price-input w-14 font-bold text-slate-700 tabular" type="number" min="0" step=".5" value="${e.price}"><span class="text-[10px] text-slate-400">/${x.unit}</span></div></td><td class="px-3 py-3"><div class="flex items-center gap-2"><input class="qtyrange w-24" type="range" min="0" max="${max}" step="${x.step||1}" value="${e.qty}"><input class="qty qty-input w-14 rounded-lg border border-slate-200 px-1.5 py-1 text-right font-bold tabular" type="number" min="0" step="${x.step||1}" value="${e.qty}"><span class="text-[10px] text-slate-400">${x.label}</span></div><div class="text-[10px] text-slate-400 mt-1">30-day: ${m.monthlyQty}</div></td><td class="px-3 py-3 text-right font-extrabold tabular">${money(m.cost)}</td><td class="px-3 py-3"><div class="flex flex-wrap gap-1.5 mb-1"><span class="nutrient-badge protein">${p.toFixed(1)}g P</span><span class="nutrient-badge omega">${o.toFixed(2)}g Ω3</span><span class="nutrient-badge fiber">${Math.round(f)}g F</span><span class="nutrient-badge calcium">${Math.round(ca)}mg Ca</span><span class="nutrient-badge iron">${fe.toFixed(1)}mg Fe</span><span class="nutrient-badge zinc">${zn.toFixed(1)}mg Zn</span></div><div class="text-[10px] text-slate-400">${Math.round(cal)} kcal</div></td><td class="px-3 py-3 text-center"><button data-delete="${x.id}" class="rounded-lg border border-rose-100 bg-rose-50 px-2.5 py-1.5 text-[10px] font-bold text-rose-600 hover:bg-rose-100">Delete</button></td></tr>`}).join('');
+}
+function updateSummary(){
+  let cost=0,protein=0,omega=0,fiber=0,calcium=0,iron=0,zinc=0,calories=0;const vitamins=new Set(),groceries=[];
+  const getVal=(val)=>isNaN(val)?0:val;
+  selected.forEach(e=>{const x=getItem(e.id);if(!x)return;const m=metrics(x,e);cost+=getVal(m.cost);protein+=getVal(m.protein);omega+=getVal(m.omega);fiber+=getVal(m.fiber);calcium+=getVal(m.calcium);iron+=getVal(m.iron);zinc+=getVal(m.zinc);calories+=getVal(m.calories);if(num(e.qty)>0){(x.nutrients||[]).forEach(v=>vitamins.add(v));groceries.push({name:x.name,qty:m.monthlyQty,daily:`${e.qty} ${x.label}/day`,cost:getVal(m.cost)});}});
+  const left=budget-cost,pct=budget>0?cost/budget*100:(cost?100:0);
+  $('budgetInput').value=budget;$('spent').textContent=money(cost);$('limit').textContent=Math.round(budget).toLocaleString('en-IN');$('remainingLabel').textContent=left<0?'Over budget by':'Remaining';$('remaining').textContent=money(Math.abs(left));$('remaining').className='text-lg font-extrabold tabular '+(left<0?'text-rose-600':'text-[#2e7d32]');$('dailySpend').textContent=money(cost/30);$('budgetPercent').textContent=Math.round(pct)+'% used';$('budgetBar').style.width=Math.min(100,pct)+'%';$('budgetBar').className='progress-fill '+(pct>100?'bg-rose-500':pct>90?'bg-amber-400':'bg-[#4a7c59]');$('budgetBadge').textContent=pct>100?'Over Budget':pct>90?'Near Limit':'Within Budget';$('budgetBadge').className='rounded-full px-2.5 py-1 text-[10px] font-extrabold '+(pct>100?'bg-rose-100 text-rose-700':pct>90?'bg-amber-100 text-amber-700':'bg-[#e8f5e9] text-[#2e7d32]');
+  $('protein').textContent=protein.toFixed(1)+' g';$('omega').textContent=omega.toFixed(2)+' g';$('fiber').textContent=fiber.toFixed(1)+' g';$('calories').textContent=Math.round(calories).toLocaleString('en-IN');$('calcium').textContent=Math.round(calcium)+' mg';$('iron').textContent=iron.toFixed(1)+' mg';$('zinc').textContent=zinc.toFixed(1)+' mg';$('vitamins').textContent=vitamins.size?[...vitamins].join(' · '):'Add food items to view vitamins and minerals.';
+  $('grocery').innerHTML=groceries.length?groceries.map(g=>`<tr class="hover:bg-slate-50/70"><td class="px-3 py-3 font-bold text-slate-700">${g.name}</td><td class="px-3 py-3 text-slate-600 tabular">${g.qty}</td><td class="px-3 py-3 text-slate-500 tabular">${g.daily}</td><td class="px-3 py-3 text-right font-extrabold text-slate-700 tabular">${money(g.cost)}</td></tr>`).join(''):'<tr><td colspan="4" class="px-3 py-8 text-center text-slate-400">No items selected yet. Add foods to build your grocery list.</td></tr>';
+  $('groceryTotal').textContent=money(cost);
+}
+function render(){renderCatalog();renderTable();updateSummary();renderPlanSelector();updateLoadButtonText();}
+function addItem(id){const x=getItem(id);if(!x)return;const e=selected.find(y=>y.id===id);if(e)e.qty=num(e.qty)+(x.step||1);else selected.push({id,qty:x.qty,price:x.price});save();render();notify('Food item added to your plan.');}
+$('budgetInput').addEventListener('input',e=>{budget=Math.max(0,num(e.target.value));save();updateSummary();});
+$('btnPreset').addEventListener('click',()=>{if(!loadMostRecentPlan()){loadPreset();save();render();notify('Default 3000 Plan loaded - balanced nutrition!');}});
+$('btnClear').addEventListener('click',()=>{selected=[];save();render();notify('Plan cleared.');});
+$('search').addEventListener('input',e=>{search=e.target.value.toLowerCase();renderCatalog();});
+$('categoryTabs').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;activeCat=b.dataset.cat;document.querySelectorAll('.cat-btn').forEach(x=>{x.classList.remove('active');x.classList.add('bg-slate-100','text-slate-600');});b.classList.add('active');b.classList.remove('bg-slate-100','text-slate-600');renderCatalog();});
+
+$('savePlanBtn').addEventListener('click',()=>{
+  const currentPlan=$('planSelector').value;
+  if(currentPlan){
+    $('planNameInput').value=currentPlan;
+    showSaveModal(true);
+  }else{
+    $('planNameInput').value='';
+    showSaveModal(true);
+  }
+});
+$('planSelector').addEventListener('change',e=>{if(e.target.value)loadPlan(e.target.value);});
+function showSaveModal(show){$('savePlanModal').classList.toggle('hidden',!show);$('savePlanModal').classList.toggle('flex',show);}
+$('closeSaveModal').addEventListener('click',()=>showSaveModal(false));
+$('cancelSaveModal').addEventListener('click',()=>showSaveModal(false));
+$('savePlanForm').addEventListener('submit',e=>{e.preventDefault();const name=$('planNameInput').value.trim();if(!name)return;const currentPlan=$('planSelector').value;const isUpdate=currentPlan===name;if(saveCurrentPlan(name,isUpdate)){showSaveModal(false);}});
+$('catalog').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b)addItem(b.dataset.add);});
+$('tableBody').addEventListener('input',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const entry=selected.find(x=>x.id===tr.dataset.id),item=getItem(tr.dataset.id);if(!entry||!item)return;if(e.target.classList.contains('price'))entry.price=Math.max(0,num(e.target.value));if(e.target.classList.contains('qty')){entry.qty=Math.max(0,num(e.target.value));const r=tr.querySelector('.qtyrange');r.max=Math.max(num(r.max),entry.qty);r.value=entry.qty;}if(e.target.classList.contains('qtyrange')){entry.qty=num(e.target.value);tr.querySelector('.qty').value=entry.qty;}save();updateSummary();renderCatalog();});
+$('tableBody').addEventListener('click',e=>{const b=e.target.closest('[data-delete]');if(!b)return;selected=selected.filter(x=>x.id!==b.dataset.delete);save();render();notify('Food item removed.');});
+function showModal(show){$('modal').classList.toggle('hidden',!show);$('modal').classList.toggle('flex',show);}
+$('openCustom').addEventListener('click',()=>showModal(true));$('closeModal').addEventListener('click',()=>showModal(false));$('cancelModal').addEventListener('click',()=>showModal(false));
+$('customForm').addEventListener('submit',e=>{e.preventDefault();const unit=$('cUnit').value,name=$('cName').value.trim();const id='custom_'+Date.now();const nutrients=$('cNutrients').value.split(',').map(x=>x.trim()).filter(Boolean);const qty=num($('cQty').value);catalog.unshift({id,name,category:$('cCategory').value,unit,label:unit==='pc'?'pcs':unit==='L'?'ml':'g',price:num($('cPrice').value),protein:num($('cProtein').value),omega:num($('cOmega').value),fiber:num($('cFiber').value),calcium:num($('cCalcium').value),iron:num($('cIron').value),zinc:num($('cZinc').value),calories:num($('cCalories').value),qty,max:Math.max(200,qty*3),step:unit==='pc'?1:5,nutrients:nutrients.length?nutrients:['Custom']});selected.push({id,qty,price:num($('cPrice').value)});save();render();e.target.reset();showModal(false);notify(name+' added.');});
+$('copyGrocery').addEventListener('click',()=>{const lines=['MONTHLY GROCERY LIST (30 DAYS)','------------------------------'];let total=0,prot=0;selected.forEach((e,i)=>{const x=getItem(e.id);if(!x||num(e.qty)<=0)return;const m=metrics(x,e);total+=m.cost;prot+=m.protein;lines.push(`${i+1}. ${x.name}: ${m.monthlyQty} (${e.qty} ${x.label}/day) = ${money(m.cost)}`);});lines.push('------------------------------',`Daily protein: ${prot.toFixed(1)} g`,`Monthly estimated spend: ${money(total)}`);const text=lines.join('\n');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>notify('Grocery list copied.')).catch(()=>fallbackCopy(text));else fallbackCopy(text);});
+function fallbackCopy(text){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();notify('Grocery list copied.');}
+load();render();
+</script>
+</body>
+</html>
