@@ -8,17 +8,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
   :root { color-scheme: light; }
-  body { font-family: Inter,system-ui,sans-serif; background:#f0f3f5; color:#1e2a38; }
+  body { font-family: Inter,system-ui,sans-serif; background:#ffffff; color:#2b2a28; }
   .panel { background:#fff; border:1px solid #dfe4ea; border-radius:16px; box-shadow:0 2px 12px rgba(30,42,56,.04); }
   .panel-title { font-size:15px; font-weight:800; color:#253545; }
   .muted { color:#7a8a9a; }
-  input[type=range] { accent-color:#4a7c59; width:100%; }
+  input[type=range] { accent-color:#7a9e7e; width:100%; }
   input[type=number],input[type=text],select { outline:none; }
   input[type=number]:focus,input[type=text]:focus,select:focus { border-color:#7fb069; box-shadow:0 0 0 3px rgba(127,176,105,.15); }
   .tabular { font-variant-numeric:tabular-nums; }
-  .cat-btn.active { background:#4a7c59;color:white; }
+  .cat-btn.active { background:#7a9e7e;color:white; }
   .cat-btn { white-space:nowrap; }
   .scroll-soft::-webkit-scrollbar { width:6px;height:6px; }
   .scroll-soft::-webkit-scrollbar-thumb { background:#c4cdd5;border-radius:20px; }
@@ -39,13 +40,13 @@
 
   /* Nutrient badges */
   .nutrient-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9999px; font-size: 10px; font-weight: 600; }
-  .nutrient-badge.protein { background: #e8f5e9; color: #2e7d32; }
-  .nutrient-badge.omega { background: #e3f2fd; color: #1565c0; }
-  .nutrient-badge.fiber { background: #f3e5f5; color: #7b1fa2; }
-  .nutrient-badge.calcium { background: #fff3e0; color: #e65100; }
-  .nutrient-badge.iron { background: #fce4ec; color: #c2185b; }
-  .nutrient-badge.zinc { background: #e8f5e9; color: #388e3c; }
-  .nutrient-badge.vitamin { background: #f3e5f5; color: #6a1b9a; }
+  .nutrient-badge.protein { background: #e6f2e6; color: #5a8a5e; }
+  .nutrient-badge.omega { background: #eaf2fa; color: #5b8fb9; }
+  .nutrient-badge.fiber { background: #f0ebf5; color: #8a6fa8; }
+  .nutrient-badge.calcium { background: #faf0e6; color: #d4a017; }
+  .nutrient-badge.iron { background: #f5eef0; color: #e07a5f; }
+  .nutrient-badge.zinc { background: #e6f2e6; color: #5a8a5e; }
+  .nutrient-badge.vitamin { background: #f0ebf5; color: #6a1b9a; }
 
   /* Monthly Grocery List enhanced styles */
   #grocery tr:hover td { background-color: #f5faf6; }
@@ -53,18 +54,18 @@
 
   /* Improved card hover */
   .food-card { transition: border-color .15s ease, box-shadow .15s ease; }
-  .food-card:hover { border-color: #a8d5ba; box-shadow: 0 4px 16px rgba(30,42,56,.06); }
+  .food-card:hover { border-color: #b8d4bc; box-shadow: 0 4px 16px rgba(30,42,56,.06); }
 
   /* Category pill styles */
   .cat-pill { transition: all .15s ease; }
-  .cat-pill:hover:not(.active) { background: #e8f5e9; color: #4a7c59; }
+  .cat-pill:hover:not(.active) { background: #e6f2e6; color: #7a9e7e; }
 
   /* Stat cards */
   .stat-card { transition: transform .15s ease, box-shadow .15s ease; }
   .stat-card:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(30,42,56,.08); }
 
   /* Progress bar */
-  .progress-bar { height: 6px; border-radius: 3px; background: #e8f5e9; overflow: hidden; }
+  .progress-bar { height: 6px; border-radius: 3px; background: #e6f2e6; overflow: hidden; }
   .progress-fill { height: 100%; border-radius: 3px; transition: width .3s ease, background .3s ease; }
 
   /* Modal backdrop blur */
@@ -79,7 +80,7 @@
       <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-800 mt-1">Monthly Diet & Nutrition Planner</h1>
     </div>
     <div class="flex flex-wrap gap-2">
-      <button id="btnPreset" class="rounded-xl bg-[#4a7c59] hover:bg-[#3d6b4c] text-white text-xs font-bold px-4 py-2.5 shadow-sm">Load 3000 Plan</button>
+      <button id="btnPreset" class="rounded-xl bg-[#7a9e7e] hover:bg-[#6b8e6f] text-white text-xs font-bold px-4 py-2.5 shadow-sm">Load 3000 Plan</button>
       <button id="btnClear" class="rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-4 py-2.5">Clear Table</button>
     </div>
   </div>
@@ -91,9 +92,9 @@
     <section id="budgetCard" class="panel lg:col-span-3 p-4 sm:p-5 space-y-4 stat-card">
       <div class="flex items-center justify-between gap-2">
         <h2 class="panel-title">Monthly Budget</h2>
-        <span id="budgetBadge" class="rounded-full bg-[#e8f5e9] text-[#2e7d32] px-2.5 py-1 text-[10px] font-extrabold">Within Budget</span>
+        <span id="budgetBadge" class="rounded-full bg-[#e6f2e6] text-[#5a8a5e] px-2.5 py-1 text-[10px] font-extrabold">Within Budget</span>
       </div>
-      <div class="rounded-xl bg-[#f5faf6] border border-slate-100 p-3">
+      <div class="rounded-xl bg-[#eaf2fa] border border-slate-100 p-3">
         <label for="budgetInput" class="text-[11px] font-bold text-slate-500">Monthly budget limit</label>
         <div class="flex items-center mt-1"><span class="font-black text-slate-500 mr-1">₹</span><input id="budgetInput" type="number" min="0" step="100" value="3000" class="w-full bg-transparent text-2xl font-black text-slate-800 tabular"></div>
       </div>
@@ -102,26 +103,21 @@
         <div class="flex items-baseline gap-1"><span id="spent" class="text-3xl font-black text-slate-800 tabular">₹0</span><span class="text-xs text-slate-400">/ ₹<span id="limit">3,000</span></span></div>
       </div>
       <div class="flex justify-between items-end">
-        <div><div id="remainingLabel" class="text-[11px] text-slate-500">Remaining</div><div id="remaining" class="text-lg font-extrabold text-[#2e7d32] tabular">₹3,000</div></div>
+        <div><div id="remainingLabel" class="text-[11px] text-slate-500">Remaining</div><div id="remaining" class="text-lg font-extrabold text-[#5a8a5e] tabular">₹3,000</div></div>
         <div class="text-right text-[11px] text-slate-500"><span id="dailySpend">₹0</span><br>per day</div>
       </div>
-      <div class="progress-bar"><div id="budgetBar" class="progress-fill bg-[#4a7c59]" style="width:0%"></div></div>
+      <div class="progress-bar"><div id="budgetBar" class="progress-fill bg-[#7a9e7e]" style="width:0%"></div></div>
       <div class="flex justify-between text-[10px] text-slate-400 font-semibold"><span id="budgetPercent">0% used</span><span>30 days</span></div>
     </section>
 
     <section class="panel lg:col-span-9 p-4 sm:p-5">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-2">
         <div><h2 class="panel-title">Daily Nutrition Summary</h2><p class="text-[11px] text-slate-500 mt-1">Estimated daily intake from selected items</p></div>
-        <span class="text-[10px] font-bold text-[#4a7c59] bg-[#e8f5e9] rounded-lg px-2.5 py-1">Per Day</span>
+        <span class="text-[10px] font-bold text-[#7a9e7e] bg-[#e6f2e6] rounded-lg px-2.5 py-1">Per Day</span>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 mb-4">
-        <div class="rounded-xl bg-[#e8f5e9] p-3 stat-card"><div class="text-[11px] font-bold text-slate-500">Protein</div><div id="protein" class="text-2xl font-black text-[#2e7d32] tabular">0 g</div><div class="text-[10px] text-slate-400">per day</div></div>
-        <div class="rounded-xl bg-[#e3f2fd] p-3 stat-card"><div class="text-[11px] font-bold text-slate-500">Omega-3</div><div id="omega" class="text-2xl font-black text-[#1565c0] tabular">0.00 g</div><div class="text-[10px] text-slate-400">per day</div></div>
-        <div class="rounded-xl bg-[#f3e5f5] p-3 stat-card"><div class="text-[11px] font-bold text-slate-500">Fiber</div><div id="fiber" class="text-2xl font-black text-[#7b1fa2] tabular">0 g</div><div class="text-[10px] text-slate-400">per day</div></div>
-        <div class="rounded-xl bg-[#eef3f7] p-3 stat-card"><div class="text-[11px] font-bold text-slate-500">Calories</div><div id="calories" class="text-2xl font-black text-[#49647b] tabular">0</div><div class="text-[10px] text-slate-400">kcal per day</div></div>
-        <div class="rounded-xl bg-[#fff3e0] p-3 stat-card"><div class="text-[11px] font-bold text-slate-500">Calcium</div><div id="calcium" class="text-2xl font-black text-[#e65100] tabular">0 mg</div><div class="text-[10px] text-slate-400">per day</div></div>
-        <div class="rounded-xl bg-[#fce4ec] p-3 stat-card"><div class="text-[11px] font-bold text-slate-500">Iron</div><div id="iron" class="text-2xl font-black text-[#c2185b] tabular">0 mg</div><div class="text-[10px] text-slate-400">per day</div></div>
-        <div class="rounded-xl bg-[#e8f5e9] p-3 stat-card"><div class="text-[11px] font-bold text-slate-500">Zinc</div><div id="zinc" class="text-2xl font-black text-[#388e3c] tabular">0 mg</div><div class="text-[10px] text-slate-400">per day</div></div>
+      <div class="flex flex-col md:flex-row gap-4 mb-4 items-center">
+        <div class="w-full md:w-1/2 max-w-[260px] mx-auto"><canvas id="nutritionChart"></canvas></div>
+        <div id="nutritionList" class="w-full md:w-1/2 space-y-1.5"></div>
       </div>
       <div class="mt-4 pt-3 border-t border-slate-100"><div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Vitamins & Minerals</div><p id="vitamins" class="text-xs font-semibold text-slate-700 leading-relaxed">Add food items to view vitamins and minerals.</p></div>
     </section>
@@ -142,7 +138,8 @@
         <button class="cat-btn cat-pill rounded-lg bg-slate-100 text-slate-600 px-2.5 py-1.5 text-[10px] font-bold" data-cat="grains_powders">Grains & Millets</button>
       </div>
       <div id="catalog" class="space-y-2 max-h-[560px] overflow-y-auto scroll-soft pr-1"></div>
-      <button id="openCustom" class="w-full rounded-xl border border-dashed border-[#a8d5ba] bg-[#f0fdf4] hover:bg-[#e8f5e9] text-[#4a7c59] text-xs font-bold py-2.5">+ Add Custom Food Item</button>
+      <button id="openCustom" class="w-full rounded-xl border border-dashed border-[#b8d4bc] bg-[#f0fdf4] hover:bg-[#e6f2e6] text-[#7a9e7e] text-xs font-bold py-2.5">+ Add Custom Food Item</button>
+      <button id="refillBtn" class="w-full rounded-xl border border-dashed border-[#b8d4bc] bg-[#eef5fa] hover:bg-[#d3e8fb] text-[#5b8fb9] text-xs font-bold py-2.5">↻ Refill Deleted Items</button>
     </section>
 
     <section class="panel lg:col-span-7 overflow-hidden">
@@ -150,13 +147,13 @@
         <div><h2 class="panel-title">My Plan</h2><p class="text-[11px] text-slate-500 mt-1">Edit price and daily quantity.</p></div>
         <div class="flex items-center gap-2">
           <select id="planSelector" class="rounded-lg border border-slate-200 px-2 py-1.5 text-[10px] font-bold text-slate-600 bg-white"><option value="">Select a plan</option></select>
-          <button id="savePlanBtn" class="rounded-lg bg-[#4a7c59] hover:bg-[#3d6b4c] text-white px-3 py-1.5 text-[10px] font-bold shadow-sm">Save Plan</button>
-          <span class="rounded-lg bg-[#e8f5e9] text-[#2e7d32] px-3 py-1.5 text-[10px] font-extrabold"><span id="itemCount">0</span> ITEMS</span>
+          <button id="savePlanBtn" class="rounded-lg bg-[#7a9e7e] hover:bg-[#6b8e6f] text-white px-3 py-1.5 text-[10px] font-bold shadow-sm">Save Plan</button>
+          <span class="rounded-lg bg-[#e6f2e6] text-[#5a8a5e] px-3 py-1.5 text-[10px] font-extrabold"><span id="itemCount">0</span> ITEMS</span>
         </div>
       </div>
       <div class="overflow-x-auto scroll-soft">
         <table class="w-full text-left mobile-table">
-          <thead class="bg-[#f5faf6] text-[10px] uppercase tracking-wider text-slate-500">
+          <thead class="bg-[#eaf2fa] text-[10px] uppercase tracking-wider text-slate-500">
             <tr><th class="px-4 py-3">Food item</th><th class="px-3 py-3">Rate</th><th class="px-3 py-3">Daily qty</th><th class="px-3 py-3 text-right">Monthly ₹</th><th class="px-3 py-3">Daily nutrients</th><th class="px-3 py-3 text-center">Action</th></tr>
           </thead>
           <tbody id="tableBody" class="divide-y divide-slate-100 text-xs"></tbody>
@@ -173,11 +170,11 @@
           <h2 class="panel-title">Monthly Grocery List</h2>
           <p class="text-[11px] text-slate-500 mt-1">Auto-calculated quantities and estimated cost for 30 days</p>
         </div>
-        <button id="copyGrocery" class="self-start rounded-lg bg-[#4a7c59] hover:bg-[#3d6b4c] text-white text-[10px] font-bold px-3 py-2 shadow-sm">Copy List</button>
+        <button id="copyGrocery" class="self-start rounded-lg bg-[#7a9e7e] hover:bg-[#6b8e6f] text-white text-[10px] font-bold px-3 py-2 shadow-sm">Copy List</button>
       </div>
       <div class="overflow-x-auto scroll-soft">
         <table class="w-full text-left">
-          <thead class="bg-[#f5faf6] text-[10px] uppercase tracking-wider text-slate-500">
+          <thead class="bg-[#eaf2fa] text-[10px] uppercase tracking-wider text-slate-500">
             <tr>
               <th class="px-3 py-2.5">Food item</th>
               <th class="px-3 py-2.5">30-day quantity</th>
@@ -186,7 +183,7 @@
             </tr>
           </thead>
           <tbody id="grocery" class="divide-y divide-slate-100 text-xs"></tbody>
-          <tfoot class="bg-[#f5faf6]">
+          <tfoot class="bg-[#eaf2fa]">
             <tr>
               <td colspan="3" class="px-3 py-3 text-right font-extrabold text-slate-600">Estimated monthly total</td>
               <td id="groceryTotal" class="px-3 py-3 text-right font-black text-slate-800 tabular">₹0</td>
@@ -202,9 +199,13 @@
 <div id="savePlanModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4">
   <form id="savePlanForm" class="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 space-y-3">
     <div class="flex justify-between items-center border-b border-slate-100 pb-3"><h3 class="font-extrabold text-slate-800">Save Plan</h3><button type="button" id="closeSaveModal" class="text-slate-400 text-xl hover:text-slate-600">×</button></div>
-    <div><label class="text-[11px] font-bold text-slate-600">Plan Name</label><input id="planNameInput" required class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" placeholder="e.g. My High Protein Plan"></div>
-    <div class="text-[11px] text-slate-500">Prices will be saved with a 10% hike for future loading.</div>
-    <div class="flex justify-end gap-2 pt-2"><button type="button" id="cancelSaveModal" class="rounded-lg px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button><button class="rounded-lg px-4 py-2 text-xs font-bold text-white bg-[#4a7c59] hover:bg-[#3d6b4c]">Save</button></div>
+    <div id="planNameWrap" class="hidden"><label class="text-[11px] font-bold text-slate-600">Plan Name</label><input id="planNameInput" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" placeholder="e.g. My High Protein Plan"></div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" id="cancelSaveModal" class="rounded-lg px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button>
+      <button type="button" id="saveExistingPlanBtn" class="rounded-lg px-4 py-2 text-xs font-bold text-[#7a9e7e] bg-[#e6f2e6] hover:bg-[#d8ecd8]">Save-existing</button>
+      <button type="button" id="newPlanBtn" class="rounded-lg px-4 py-2 text-xs font-bold text-[#5b8fb9] bg-[#eaf2fa] hover:bg-[#d3e8fb]">New Plan</button>
+      <button type="button" id="saveNewPlanBtn" class="hidden rounded-lg px-4 py-2 text-xs font-bold text-white bg-[#7a9e7e] hover:bg-[#6b8e6f]">Save</button>
+    </div>
   </form>
 </div>
 
@@ -233,7 +234,7 @@
       <div><label class="text-[11px] font-bold text-slate-600">Calories (kcal/100g)</label><input id="cCalories" type="number" min="0" value="350" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"></div>
       <div><label class="text-[11px] font-bold text-slate-600">Vitamins/minerals</label><input id="cNutrients" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" placeholder="Vitamin A, C, D, B12, etc."></div>
     </div>
-    <div class="flex justify-end gap-2 pt-2"><button type="button" id="cancelModal" class="rounded-lg px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button><button class="rounded-lg px-4 py-2 text-xs font-bold text-white bg-[#4a7c59] hover:bg-[#3d6b4c]">Add item</button></div>
+    <div class="flex justify-end gap-2 pt-2"><button type="button" id="cancelModal" class="rounded-lg px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button><button class="rounded-lg px-4 py-2 text-xs font-bold text-white bg-[#7a9e7e] hover:bg-[#6b8e6f]">Add item</button></div>
   </form>
 </div>
 <div id="toast" class="toast hidden-toast fixed bottom-4 right-4 z-[60] rounded-xl bg-slate-800 text-white px-4 py-3 text-xs font-semibold shadow-lg"></div>
@@ -248,7 +249,7 @@ const categories={
   nuts_seeds:'Nuts & Seeds',
   vegetables:'Vegetables',
   fruits:'Fruits',
-  grains_powders:'Grains & Millets'
+  grains_powders:'Grains & Millets',
 };
 const catalog=[
   // Eggs & Meat
@@ -423,7 +424,7 @@ const preset=[
   ['mustard_oil',5,180],
 ];
 
-let budget=3000, selected=[],activeCat='all',search='';
+let budget=3000, selected=[],activeCat='all',search='';const DELETED_KEY='diet_planner_deleted_v1';let deletedCatalog=[];try{deletedCatalog=JSON.parse(localStorage.getItem(DELETED_KEY))||[];}catch(e){deletedCatalog=[];}
 const $=id=>document.getElementById(id);
 const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
 const num=n=>Number(n)||0;
@@ -512,7 +513,7 @@ function loadMostRecentPlan(){
 function renderCatalog(){
   const filtered=catalog.filter(x=>(activeCat==='all'||x.category===activeCat)&&(`${x.name} ${(x.nutrients||[]).join(' ')}`.toLowerCase().includes(search)));
   const getVal=(val)=>isNaN(val)?0:val;
-  $('catalog').innerHTML=filtered.length?filtered.map(x=>{const s=selected.find(y=>y.id===x.id);return `<div class="food-card rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-2 hover:border-[#a8d5ba]"><div class="min-w-0"><div class="font-bold text-[11px] text-slate-700">${x.name}</div><div class="text-[10px] text-slate-400 mt-1">${getVal(x.protein)}g protein · ${getVal(x.omega)>0?getVal(x.omega)+'g Ω3 · ':''}${getVal(x.fiber)}g fiber · ${getVal(x.calcium)>0?getVal(x.calcium)+'mg Ca · ':''}${getVal(x.iron)>0?getVal(x.iron)+'mg Fe · ':''}${getVal(x.zinc)>0?getVal(x.zinc)+'mg Zn · ':''}₹${x.price}/${x.unit==='pc'?'pc':x.unit}</div></div><button data-add="${x.id}" class="shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold ${s?'bg-[#e8f5e9] text-[#2e7d32]':'bg-[#4a7c59] text-white'}">${s?`+ ${s.qty}${x.label}`:'+ Add'}</button></div>`}).join(''):'<p class="text-xs text-slate-400 text-center py-5">No matching foods found.</p>';
+  $('catalog').innerHTML=filtered.length?filtered.map(x=>{const s=selected.find(y=>y.id===x.id);return `<div class="food-card rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-2 hover:border-[#b8d4bc]"><div class="min-w-0"><div class="font-bold text-[11px] text-slate-700">${x.name}</div><div class="text-[10px] text-slate-400 mt-1">${getVal(x.protein)}g protein · ${getVal(x.omega)>0?getVal(x.omega)+'g Ω3 · ':''}${getVal(x.fiber)}g fiber · ${getVal(x.calcium)>0?getVal(x.calcium)+'mg Ca · ':''}${getVal(x.iron)>0?getVal(x.iron)+'mg Fe · ':''}${getVal(x.zinc)>0?getVal(x.zinc)+'mg Zn · ':''}₹${x.price}/${x.unit==='pc'?'pc':x.unit}</div></div><div class="shrink-0 flex items-center gap-1.5"><button data-add="${x.id}" class="rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold ${s?'bg-[#e6f2e6] text-[#5a8a5e]':'bg-[#7a9e7e] text-white'}">${s?`+ ${s.qty}${x.label}`:'+ Add'}</button><button data-edit="${x.id}" class="rounded-lg px-2 py-1.5 text-[10px] font-bold text-[#5b8fb9] bg-[#eaf2fa] hover:bg-[#d3e8fb]">Edit</button><button data-del="${x.id}" class="rounded-lg px-2 py-1.5 text-[10px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100">Delete</button></div></div>`}).join(''):'<p class="text-xs text-slate-400 text-center py-5">No matching foods found.</p>';
 }
 function renderTable(){
   $('itemCount').textContent=selected.length;
@@ -528,8 +529,14 @@ function updateSummary(){
   const getVal=(val)=>isNaN(val)?0:val;
   selected.forEach(e=>{const x=getItem(e.id);if(!x)return;const m=metrics(x,e);cost+=getVal(m.cost);protein+=getVal(m.protein);omega+=getVal(m.omega);fiber+=getVal(m.fiber);calcium+=getVal(m.calcium);iron+=getVal(m.iron);zinc+=getVal(m.zinc);calories+=getVal(m.calories);if(num(e.qty)>0){(x.nutrients||[]).forEach(v=>vitamins.add(v));groceries.push({name:x.name,qty:m.monthlyQty,daily:`${e.qty} ${x.label}/day`,cost:getVal(m.cost)});}});
   const left=budget-cost,pct=budget>0?cost/budget*100:(cost?100:0);
-  $('budgetInput').value=budget;$('spent').textContent=money(cost);$('limit').textContent=Math.round(budget).toLocaleString('en-IN');$('remainingLabel').textContent=left<0?'Over budget by':'Remaining';$('remaining').textContent=money(Math.abs(left));$('remaining').className='text-lg font-extrabold tabular '+(left<0?'text-rose-600':'text-[#2e7d32]');$('dailySpend').textContent=money(cost/30);$('budgetPercent').textContent=Math.round(pct)+'% used';$('budgetBar').style.width=Math.min(100,pct)+'%';$('budgetBar').className='progress-fill '+(pct>100?'bg-rose-500':pct>90?'bg-amber-400':'bg-[#4a7c59]');$('budgetBadge').textContent=pct>100?'Over Budget':pct>90?'Near Limit':'Within Budget';$('budgetBadge').className='rounded-full px-2.5 py-1 text-[10px] font-extrabold '+(pct>100?'bg-rose-100 text-rose-700':pct>90?'bg-amber-100 text-amber-700':'bg-[#e8f5e9] text-[#2e7d32]');
-  $('protein').textContent=protein.toFixed(1)+' g';$('omega').textContent=omega.toFixed(2)+' g';$('fiber').textContent=fiber.toFixed(1)+' g';$('calories').textContent=Math.round(calories).toLocaleString('en-IN');$('calcium').textContent=Math.round(calcium)+' mg';$('iron').textContent=iron.toFixed(1)+' mg';$('zinc').textContent=zinc.toFixed(1)+' mg';$('vitamins').textContent=vitamins.size?[...vitamins].join(' · '):'Add food items to view vitamins and minerals.';
+  $('budgetInput').value=budget;$('spent').textContent=money(cost);$('limit').textContent=Math.round(budget).toLocaleString('en-IN');$('remainingLabel').textContent=left<0?'Over budget by':'Remaining';$('remaining').textContent=money(Math.abs(left));$('remaining').className='text-lg font-extrabold tabular '+(left<0?'text-rose-600':'text-[#5a8a5e]');$('dailySpend').textContent=money(cost/30);$('budgetPercent').textContent=Math.round(pct)+'% used';$('budgetBar').style.width=Math.min(100,pct)+'%';$('budgetBar').className='progress-fill '+(pct>100?'bg-rose-500':pct>90?'bg-amber-400':'bg-[#7a9e7e]');$('budgetBadge').textContent=pct>100?'Over Budget':pct>90?'Near Limit':'Within Budget';$('budgetBadge').className='rounded-full px-2.5 py-1 text-[10px] font-extrabold '+(pct>100?'bg-rose-100 text-rose-700':pct>90?'bg-amber-100 text-amber-700':'bg-[#e6f2e6] text-[#5a8a5e]');
+  $('vitamins').textContent=vitamins.size?[...vitamins].join(' · '):'Add food items to view vitamins and minerals.';
+  // Nutrition chart + side list
+  const nutData=[{label:'Protein',value:protein,unit:'g',color:'#5a8a5e'},{label:'Omega-3',value:omega,unit:'g',color:'#5b8fb9'},{label:'Fiber',value:fiber,unit:'g',color:'#8a6fa8'},{label:'Calories',value:calories,unit:'kcal',color:'#2a9d8f'},{label:'Calcium',value:calcium,unit:'mg',color:'#d4a017'},{label:'Iron',value:iron,unit:'mg',color:'#e07a5f'},{label:'Zinc',value:zinc,unit:'mg',color:'#5a8a5e'}];
+  const listEl=$('nutritionList');
+  listEl.innerHTML=nutData.map((n,i)=>`<div class="flex items-center justify-between rounded-lg px-3 py-2 bg-slate-50" data-nut="${i}"><span class="text-xs font-bold" style="color:${n.color}">${n.label}</span><span class="text-xs font-black tabular">${(n.value||0).toLocaleString('en-IN', {maximumFractionDigits:2})} ${n.unit}</span></div>`).join('');
+  if(!window._nutChart){window._nutChart=new Chart($('nutritionChart'),{type:'pie',data:{labels:nutData.map(n=>n.label),datasets:[{data:nutData.map(n=>n.value||0),backgroundColor:nutData.map(n=>n.color)}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.parsed.toLocaleString('en-IN',{maximumFractionDigits:2})}`}}},onHover:(e,els)=>{listEl.querySelectorAll('[data-nut]').forEach((el,idx)=>{el.style.background=els.length&&els[0].index===idx?'#e6f2e6':'#f4f7fa';});}}});}
+  else{window._nutChart.data.datasets[0].data=nutData.map(n=>n.value||0);window._nutChart.update();}
   $('grocery').innerHTML=groceries.length?groceries.map(g=>`<tr class="hover:bg-slate-50/70"><td class="px-3 py-3 font-bold text-slate-700">${g.name}</td><td class="px-3 py-3 text-slate-600 tabular">${g.qty}</td><td class="px-3 py-3 text-slate-500 tabular">${g.daily}</td><td class="px-3 py-3 text-right font-extrabold text-slate-700 tabular">${money(g.cost)}</td></tr>`).join(''):'<tr><td colspan="4" class="px-3 py-8 text-center text-slate-400">No items selected yet. Add foods to build your grocery list.</td></tr>';
   $('groceryTotal').textContent=money(cost);
 }
@@ -543,23 +550,41 @@ $('categoryTabs').addEventListener('click',e=>{const b=e.target.closest('[data-c
 
 $('savePlanBtn').addEventListener('click',()=>{
   const currentPlan=$('planSelector').value;
-  if(currentPlan){
-    $('planNameInput').value=currentPlan;
-    showSaveModal(true);
-  }else{
-    $('planNameInput').value='';
-    showSaveModal(true);
-  }
+  $('planNameInput').value=currentPlan||'';
+  $('planNameWrap').classList.toggle('hidden',!currentPlan);
+  $('saveNewPlanBtn').classList.add('hidden');
+  showSaveModal(true);
 });
 $('planSelector').addEventListener('change',e=>{if(e.target.value)loadPlan(e.target.value);});
 function showSaveModal(show){$('savePlanModal').classList.toggle('hidden',!show);$('savePlanModal').classList.toggle('flex',show);}
 $('closeSaveModal').addEventListener('click',()=>showSaveModal(false));
 $('cancelSaveModal').addEventListener('click',()=>showSaveModal(false));
-$('savePlanForm').addEventListener('submit',e=>{e.preventDefault();const name=$('planNameInput').value.trim();if(!name)return;const currentPlan=$('planSelector').value;const isUpdate=currentPlan===name;if(saveCurrentPlan(name,isUpdate)){showSaveModal(false);}});
-$('catalog').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b)addItem(b.dataset.add);});
+$('saveExistingPlanBtn').addEventListener('click',()=>{
+  const name=$('planNameInput').value.trim()||$('planSelector').value;
+  if(!name){notify('Select a plan first.');return;}
+  if(saveCurrentPlan(name,true)){showSaveModal(false);}
+});
+$('newPlanBtn').addEventListener('click',()=>{
+  $('planNameWrap').classList.remove('hidden');
+  $('planNameInput').value='';
+  $('planNameInput').focus();
+  $('saveNewPlanBtn').classList.remove('hidden');
+});
+$('saveNewPlanBtn').addEventListener('click',()=>{
+  const name=$('planNameInput').value.trim();
+  if(!name){notify('Enter a plan name.');return;}
+  if(saveCurrentPlan(name,false)){showSaveModal(false);}
+});
+$('savePlanForm').addEventListener('submit',e=>{e.preventDefault();});
+$('catalog').addEventListener('click',e=>{
+  const addBtn=e.target.closest('[data-add]');if(addBtn){addItem(addBtn.dataset.add);return;}
+  const editBtn=e.target.closest('[data-edit]');if(editBtn){const x=getItem(editBtn.dataset.edit);if(!x)return;const name=prompt('Food name',x.name);if(name===null)return;x.name=name.trim()||x.name;const price=prompt('Price',x.price);if(price!==null)x.price=Number(price)||x.price;const qty=prompt('Daily qty',x.qty);if(qty!==null)x.qty=Number(qty)||x.qty;save();render();notify('Item updated.');return;}
+  const delBtn=e.target.closest('[data-del]');if(delBtn){if(!confirm('Delete this food item?'))return;const id=delBtn.dataset.del;const idx=catalog.findIndex(c=>c.id===id);if(idx>-1){deletedCatalog.push(catalog[idx]);localStorage.setItem(DELETED_KEY,JSON.stringify(deletedCatalog));catalog.splice(idx,1);}selected=selected.filter(s=>s.id!==id);save();render();notify('Item deleted.');}
+});
 $('tableBody').addEventListener('input',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const entry=selected.find(x=>x.id===tr.dataset.id),item=getItem(tr.dataset.id);if(!entry||!item)return;if(e.target.classList.contains('price'))entry.price=Math.max(0,num(e.target.value));if(e.target.classList.contains('qty')){entry.qty=Math.max(0,num(e.target.value));const r=tr.querySelector('.qtyrange');r.max=Math.max(num(r.max),entry.qty);r.value=entry.qty;}if(e.target.classList.contains('qtyrange')){entry.qty=num(e.target.value);tr.querySelector('.qty').value=entry.qty;}save();updateSummary();renderCatalog();});
 $('tableBody').addEventListener('click',e=>{const b=e.target.closest('[data-delete]');if(!b)return;selected=selected.filter(x=>x.id!==b.dataset.delete);save();render();notify('Food item removed.');});
 function showModal(show){$('modal').classList.toggle('hidden',!show);$('modal').classList.toggle('flex',show);}
+$('refillBtn').addEventListener('click',()=>{if(!deletedCatalog.length){notify('No deleted items.');return;}catalog.push(...deletedCatalog);deletedCatalog=[];localStorage.setItem(DELETED_KEY,'[]');save();render();notify('Items refilled.');});
 $('openCustom').addEventListener('click',()=>showModal(true));$('closeModal').addEventListener('click',()=>showModal(false));$('cancelModal').addEventListener('click',()=>showModal(false));
 $('customForm').addEventListener('submit',e=>{e.preventDefault();const unit=$('cUnit').value,name=$('cName').value.trim();const id='custom_'+Date.now();const nutrients=$('cNutrients').value.split(',').map(x=>x.trim()).filter(Boolean);const qty=num($('cQty').value);catalog.unshift({id,name,category:$('cCategory').value,unit,label:unit==='pc'?'pcs':unit==='L'?'ml':'g',price:num($('cPrice').value),protein:num($('cProtein').value),omega:num($('cOmega').value),fiber:num($('cFiber').value),calcium:num($('cCalcium').value),iron:num($('cIron').value),zinc:num($('cZinc').value),calories:num($('cCalories').value),qty,max:Math.max(200,qty*3),step:unit==='pc'?1:5,nutrients:nutrients.length?nutrients:['Custom']});selected.push({id,qty,price:num($('cPrice').value)});save();render();e.target.reset();showModal(false);notify(name+' added.');});
 $('copyGrocery').addEventListener('click',()=>{const lines=['MONTHLY GROCERY LIST (30 DAYS)','------------------------------'];let total=0,prot=0;selected.forEach((e,i)=>{const x=getItem(e.id);if(!x||num(e.qty)<=0)return;const m=metrics(x,e);total+=m.cost;prot+=m.protein;lines.push(`${i+1}. ${x.name}: ${m.monthlyQty} (${e.qty} ${x.label}/day) = ${money(m.cost)}`);});lines.push('------------------------------',`Daily protein: ${prot.toFixed(1)} g`,`Monthly estimated spend: ${money(total)}`);const text=lines.join('\n');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>notify('Grocery list copied.')).catch(()=>fallbackCopy(text));else fallbackCopy(text);});
